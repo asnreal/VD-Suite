@@ -2278,6 +2278,7 @@ launcher::Model DescribeLauncher(App& app)
 #ifdef _WIN32
     model.settings.startWithWindows = launcherState.startsWithWindows;
 #endif
+    model.settings.updateChecks = app.settings.updateChecks;
     model.settings.autoSavePresets = app.settings.autoSavePresets;
 #ifdef _WIN32
     model.settings.callouts = vd::CalloutsOn();

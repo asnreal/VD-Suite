@@ -1,4 +1,4 @@
-// VD Suite has no add-ons, downloads, updates or Discord status. Unishade's other code still asks for them in a few
+// VD Suite has no add-ons, downloads, installed updates or Discord status. vd/update.cpp only says when one is out. Unishade's other code still asks for them in a few
 // places, and gets these, which do nothing. So no code that opens a connection or loads another program's DLL is built.
 
 #include "addons/addons.h"
@@ -52,8 +52,6 @@ void EffectSetup::Cancel() {}
 EffectSetup::State EffectSetup::Read() const { return {}; }
 bool EffectSetup::TakeFinished() { return false; }
 
-void CheckForUpdate() {}
-Update AvailableUpdate() { return {}; }
 void InstallUpdate() {}
 void CancelUpdate() {}
 UpdateInstall InstallingUpdate() { return {}; }

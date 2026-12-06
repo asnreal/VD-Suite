@@ -18,9 +18,11 @@
 #include <GLFW/glfw3native.h>
 #include <stb_image.h>
 #include <stb_image_resize2.h>
+#include <commdlg.h>
 #include <windowsx.h>
 
 #include <algorithm>
+#include <fstream>
 #include <atomic>
 #include <climits>
 #include <cmath>
@@ -41,6 +43,7 @@ struct Variant
 {
     std::string label; // what its button in the picker says
     std::string file;  // in the callouts folder
+    bool added = false; // added by the user, who can remove it again
 };
 
 struct Map
@@ -50,9 +53,9 @@ struct Map
     std::vector<Variant> variants; // the first is the one a round shows unless another is picked
 };
 
-const std::vector<Map>& Maps()
+std::vector<Map> BuiltInMaps()
 {
-    static const std::vector<Map> maps = {
+    return {
         { "Ashwood Farm", "DbD-AshwoodFarm", { { "1", "Ashwood Farm 1.png" }, { "3", "Ashwood Farm 3.png" } } },
         { "BLOODBATH! Club", "", { { "", "Bloodbath Club.png" } } },
         { "Firelink Shrine", "DbD-Firelink", { { "", "Firelink Shrine.png" } } },
@@ -63,7 +66,39 @@ const std::vector<Map>& Maps()
         { "Valdelobos Village", "DbD-Village", { { "", "Valdelobos Village.png" } } },
         { "Woodview Cabin", "", { { "", "Woodview Cabin.png" } } },
     };
+}
+
+// Changed only on the main thread. The thread that reads the banner takes the names under the lock.
+std::mutex mapsMutex;
+std::vector<Map> maps = BuiltInMaps();
+
+std::vector<Map>& Maps()
+{
     return maps;
+}
+
+std::vector<std::string> MapNames()
+{
+    std::lock_guard lock(mapsMutex);
+    std::vector<std::string> names;
+    for (const Map& map : maps)
+        names.push_back(map.name);
+    return names;
+}
+
+// A version's button: its own label, or its place in the list for a map that had one picture before.
+std::string Label(const Map& map, size_t variant)
+{
+    const std::string& label = map.variants[variant].label;
+    return label.empty() && map.variants.size() > 1 ? std::to_string(variant + 1) : label;
+}
+
+int FindMap(const std::string& name)
+{
+    for (size_t i = 0; i < maps.size(); ++i)
+        if (_stricmp(maps[i].name.c_str(), name.c_str()) == 0)
+            return static_cast<int>(i);
+    return -1;
 }
 
 // How long the picker for a map's versions waits before the map keeps its usual one.
@@ -176,16 +211,16 @@ size_t Distance(const std::string& a, const std::string& b)
 }
 
 // The map a line of text names, or -1. Text recognition can misread a letter or two, so a close name counts.
-int MatchLine(const std::string& line)
+int MatchLine(const std::string& line, const std::vector<std::string>& names)
 {
     const std::string read = Plain(line);
     if (read.size() < 4)
         return -1;
     int best = -1;
     size_t bestDistance = SIZE_MAX;
-    for (size_t i = 0; i < Maps().size(); ++i)
+    for (size_t i = 0; i < names.size(); ++i)
     {
-        const std::string name = Plain(Maps()[i].name);
+        const std::string name = Plain(names[i]);
         if (read == name)
             return static_cast<int>(i);
         const size_t distance = Distance(read, name);
@@ -208,7 +243,7 @@ ocr::OcrEngine MakeEngine()
 
 // The map in a picture of the banner's corner, in BGRA. Several maps in one picture, as in the game's list of maps,
 // are none.
-int Recognize(const ocr::OcrEngine& engine, std::vector<uint8_t> bgra, int width, int height, std::string& text)
+std::string Recognize(const ocr::OcrEngine& engine, std::vector<uint8_t> bgra, int width, int height, std::string& text)
 {
     // Small text reads better larger.
     if (height < 240)
@@ -221,7 +256,7 @@ int Recognize(const ocr::OcrEngine& engine, std::vector<uint8_t> bgra, int width
     }
     const uint32_t most = ocr::OcrEngine::MaxImageDimension();
     if (static_cast<uint32_t>(width) > most || static_cast<uint32_t>(height) > most)
-        return -1;
+        return {};
     for (size_t i = 3; i < bgra.size(); i += 4)
         bgra[i] = 255;
     winrt::Windows::Storage::Streams::Buffer buffer(static_cast<uint32_t>(bgra.size()));
@@ -230,15 +265,16 @@ int Recognize(const ocr::OcrEngine& engine, std::vector<uint8_t> bgra, int width
     const imaging::SoftwareBitmap bitmap =
         imaging::SoftwareBitmap::CreateCopyFromBuffer(buffer, imaging::BitmapPixelFormat::Bgra8, width, height, imaging::BitmapAlphaMode::Premultiplied);
     const ocr::OcrResult result = engine.RecognizeAsync(bitmap).get();
+    const std::vector<std::string> names = MapNames();
     std::set<int> found;
     for (const ocr::OcrLine& line : result.Lines())
     {
         const std::string read = winrt::to_string(line.Text());
         text += read + "\n";
-        if (const int map = MatchLine(read); map >= 0)
+        if (const int map = MatchLine(read, names); map >= 0)
             found.insert(map);
     }
-    return found.size() == 1 ? *found.begin() : -1;
+    return found.size() == 1 ? names[static_cast<size_t>(*found.begin())] : std::string();
 }
 
 // The banner is in the bottom left of the game, above the bottom edge.
@@ -287,7 +323,7 @@ struct Reader
     std::atomic<bool> on = false;
     std::atomic<uint64_t> window = 0;
     std::mutex mutex;
-    std::vector<int> found; // maps whose banner appeared, for the main thread
+    std::vector<std::string> found; // maps whose banner appeared, for the main thread
 } reader;
 
 // About once a second while the game is in front. Each banner is told once, when it first shows in a round.
@@ -304,7 +340,7 @@ void ReadLoop()
     }
     if (!engine)
         Log(LogLevel::Warning, "Windows has no text recognition for English or your language, so the map isn't detected.");
-    int last = -1;
+    std::string last;
     double lastSeen = -1e9;
     while (engine && !reader.stop)
     {
@@ -317,8 +353,7 @@ void ReadLoop()
         int width = 0, height = 0;
         if (!GrabBanner(window, bgra, width, height))
             continue;
-        std::string text;
-        int map = -1;
+        std::string text, map;
         try
         {
             map = Recognize(engine, std::move(bgra), width, height, text);
@@ -328,7 +363,7 @@ void ReadLoop()
             Log(LogLevel::Warning, "Text recognition failed: %s", winrt::to_string(e.message()).c_str());
         }
         const double now = Seconds();
-        if (map < 0)
+        if (map.empty())
             continue;
         if (map != last || now - lastSeen > kSameRound)
         {
@@ -350,6 +385,7 @@ enum Action
     kSmaller,
     kBigger,
     kClose,
+    kMenu,
     kVariant = 100, // and the version's index after it
 };
 
@@ -405,7 +441,7 @@ const Map& CurrentMap()
 std::string CurrentName()
 {
     const Map& map = CurrentMap();
-    const std::string& label = map.variants[config.variant].label;
+    const std::string label = Label(map, static_cast<size_t>(config.variant));
     return label.empty() ? map.name : map.name + " " + label;
 }
 
@@ -451,7 +487,7 @@ void Layout()
     const int size = S(26), gap = S(2), top = (S(kHeader) - size) / 2;
     int x = width - S(4) - size;
     for (const auto& [action, label] : { std::pair{ kClose, L"\u00D7" }, std::pair{ kBigger, L"+" }, std::pair{ kSmaller, L"\u2212" },
-                                         std::pair{ kNext, L"\u203A" }, std::pair{ kPrevious, L"\u2039" } })
+                                         std::pair{ kNext, L"\u203A" }, std::pair{ kPrevious, L"\u2039" }, std::pair{ kMenu, L"\u22EF" } })
     {
         window.buttons.push_back({ { x, top, x + size, top + size }, action, label });
         x -= size + gap;
@@ -463,7 +499,7 @@ void Layout()
         int bx = S(10);
         for (size_t i = 0; i < map.variants.size(); ++i)
         {
-            window.buttons.push_back({ { bx, y, bx + S(40), y + S(28) }, kVariant + static_cast<int>(i), Wide(map.variants[i].label) });
+            window.buttons.push_back({ { bx, y, bx + S(40), y + S(28) }, kVariant + static_cast<int>(i), Wide(Label(map, i)) });
             bx += S(46);
         }
     }
@@ -525,7 +561,7 @@ void Paint(HWND hwnd)
     const COLORREF background = RGB(18, 20, 24), muted = RGB(160, 165, 175), white = RGB(240, 240, 240), red = RGB(170, 24, 36);
     Fill(dc, client, background);
     const int header = S(kHeader);
-    Text(dc, Wide(CurrentName()), { S(10), 0, window.buttons.size() < 5 ? client.right : window.buttons[4].box.left - S(4), header }, window.title,
+    Text(dc, Wide(CurrentName()), { S(10), 0, window.buttons.size() < 6 ? client.right : window.buttons[5].box.left - S(4), header }, window.title,
          white, DT_VCENTER | DT_END_ELLIPSIS);
 
     const RECT pictureBox{ 0, header, window.pictureWidth, header + window.pictureHeight };
@@ -544,7 +580,7 @@ void Paint(HWND hwnd)
         const RECT box{ 0, pictureBox.bottom, client.right, client.bottom };
         Fill(dc, box, RGB(32, 18, 22));
         const int left = std::max(0, static_cast<int>(std::ceil(window.askUntil - Seconds())));
-        const std::wstring usual = Wide(CurrentMap().variants[0].label);
+        const std::wstring usual = Wide(Label(CurrentMap(), 0));
         Text(dc, L"Which version is it?", { S(10), box.top + S(6), client.right - S(10), box.top + S(26) }, window.title, white, DT_LEFT);
         Text(dc, L"Stays on " + usual + L" in " + std::to_wstring(left) + L"s", { S(10), box.top + S(30), client.right - S(10), box.top + S(58) }, window.text,
              muted, DT_RIGHT | DT_VCENTER);
@@ -586,6 +622,182 @@ void ShowMap(int map, int variant, bool ask)
     Layout();
 }
 
+// Pictures people added, one line each: the map's name, the version's label and the file, between bars.
+fs::path AddedList()
+{
+    return DataDirectory() / "callouts" / "custom" / "maps.txt";
+}
+
+void SaveAdded()
+{
+    std::string text;
+    for (const Map& map : maps)
+        for (const Variant& variant : map.variants)
+            if (variant.added)
+                text += map.name + "|" + variant.label + "|" + variant.file + "\n";
+    std::error_code error;
+    fs::create_directories(AddedList().parent_path(), error);
+    if (!WriteFile(AddedList(), text))
+        Report(LogLevel::Warning, "Could not save the list of added callout pictures.");
+}
+
+// Adds a picture as a version of a map, or as a new map when none has that name.
+void AddVariant(const std::string& name, std::string label, const std::string& file, bool added)
+{
+    std::lock_guard lock(mapsMutex);
+    const int found = FindMap(name);
+    if (found < 0)
+    {
+        maps.push_back({ name, "", { { label, file, added } } });
+        return;
+    }
+    maps[static_cast<size_t>(found)].variants.push_back({ std::move(label), file, added });
+}
+
+void LoadAdded()
+{
+    std::ifstream list(AddedList());
+    for (std::string line; std::getline(list, line);)
+    {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        const size_t a = line.find('|'), b = a == std::string::npos ? a : line.find('|', a + 1);
+        if (b != std::string::npos && a > 0)
+            AddVariant(line.substr(0, a), line.substr(a + 1, b - a - 1), line.substr(b + 1), true);
+    }
+}
+
+std::string SafeName(std::string name)
+{
+    for (char& c : name)
+        if (strchr("<>:\"/\\|?*", c) || static_cast<unsigned char>(c) < 32)
+            c = '_';
+    return name.empty() ? "Map" : name;
+}
+
+// The next free number for a version, after the map's own: 2 for a map with one picture, 4 after 1 and 3.
+std::string NextLabel(const Map& map)
+{
+    int most = 0;
+    for (size_t i = 0; i < map.variants.size(); ++i)
+        most = std::max(most, atoi(Label(map, i).c_str()));
+    return std::to_string(std::max<int>(most, static_cast<int>(map.variants.size())) + 1);
+}
+
+// Copies a picture into the callouts folder and adds it. toMap is empty for a new map named after the file.
+void AddPicture(const std::string& toMap, const fs::path& source)
+{
+    int width = 0, height = 0, channels = 0;
+    if (!stbi_info(source.string().c_str(), &width, &height, &channels))
+    {
+        Report(LogLevel::Warning, "%s isn't a picture VD Suite can show. Use a PNG or JPG.", source.filename().string().c_str());
+        return;
+    }
+    const std::string name = toMap.empty() ? source.stem().string() : toMap;
+    const int existing = FindMap(name);
+    const std::string label = existing < 0 ? std::string() : NextLabel(maps[static_cast<size_t>(existing)]);
+    const fs::path folder = DataDirectory() / "callouts" / "custom";
+    std::error_code error;
+    fs::create_directories(folder, error);
+    const std::string base = SafeName(label.empty() ? name : name + " " + label);
+    fs::path target = folder / (base + source.extension().string());
+    for (int n = 2; fs::exists(target, error); ++n)
+        target = folder / (base + " (" + std::to_string(n) + ")" + source.extension().string());
+    if (!fs::copy_file(source, target, error))
+    {
+        Report(LogLevel::Warning, "Could not copy %s: %s", source.filename().string().c_str(), error.message().c_str());
+        return;
+    }
+    AddVariant(name, label, "custom/" + target.filename().string(), true);
+    SaveAdded();
+    const int map = FindMap(name);
+    Log(LogLevel::Info, "Added the callout picture %s to %s.", target.filename().string().c_str(), name.c_str());
+    ShowMap(map, static_cast<int>(maps[static_cast<size_t>(map)].variants.size()) - 1, false);
+}
+
+void RemoveCurrent()
+{
+    Map& map = maps[static_cast<size_t>(config.map)];
+    const Variant gone = map.variants[static_cast<size_t>(config.variant)];
+    if (!gone.added)
+        return;
+    {
+        std::lock_guard lock(mapsMutex);
+        map.variants.erase(map.variants.begin() + config.variant);
+        if (map.variants.empty())
+            maps.erase(maps.begin() + config.map);
+    }
+    std::error_code error;
+    fs::remove(DataDirectory() / "callouts" / gone.file, error);
+    SaveAdded();
+    ShowMap(std::min<int>(config.map, static_cast<int>(maps.size()) - 1), 0, false);
+}
+
+// The file pickers run on threads of their own, so the effects keep drawing while one is open.
+struct Pick
+{
+    std::string toMap;
+    fs::path file;
+};
+std::mutex picksMutex;
+std::vector<Pick> picks;
+std::atomic<bool> picking = false;
+
+void PickPicture(std::string toMap)
+{
+    if (picking.exchange(true))
+        return;
+    std::thread([toMap = std::move(toMap), owner = window.hwnd] {
+        wchar_t file[MAX_PATH] = L"";
+        OPENFILENAMEW dialog{ sizeof(dialog) };
+        dialog.hwndOwner = owner;
+        dialog.lpstrFilter = L"Pictures (PNG, JPG, BMP)\0*.png;*.jpg;*.jpeg;*.bmp\0";
+        dialog.lpstrFile = file;
+        dialog.nMaxFile = MAX_PATH;
+        const std::wstring title = toMap.empty() ? L"Add a map: its picture's file name becomes the map's name" : L"Add a version of " + Wide(toMap);
+        dialog.lpstrTitle = title.c_str();
+        dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+        if (GetOpenFileNameW(&dialog))
+        {
+            std::lock_guard lock(picksMutex);
+            picks.push_back({ toMap, fs::path(file) });
+        }
+        picking = false;
+    }).detach();
+}
+
+void ShowMenu()
+{
+    enum
+    {
+        kAddMap = 1,
+        kAddVersion,
+        kRemove,
+    };
+    HMENU menu = CreatePopupMenu();
+    AppendMenuW(menu, MF_STRING, kAddMap, L"Add a map...");
+    AppendMenuW(menu, MF_STRING, kAddVersion, (L"Add a version of " + Wide(CurrentMap().name) + L"...").c_str());
+    if (CurrentMap().variants[static_cast<size_t>(config.variant)].added)
+    {
+        AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+        AppendMenuW(menu, MF_STRING, kRemove, (L"Remove " + Wide(CurrentName())).c_str());
+    }
+    const Button& button = window.buttons[5];
+    POINT at{ button.box.left, button.box.bottom };
+    ClientToScreen(window.hwnd, &at);
+    // Without this the menu stays open after a click elsewhere.
+    SetForegroundWindow(window.hwnd);
+    const int chosen = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN | TPM_NONOTIFY, at.x, at.y, 0, window.hwnd, nullptr);
+    PostMessageW(window.hwnd, WM_NULL, 0, 0);
+    DestroyMenu(menu);
+    if (chosen == kAddMap)
+        PickPicture({});
+    else if (chosen == kAddVersion)
+        PickPicture(CurrentMap().name);
+    else if (chosen == kRemove)
+        RemoveCurrent();
+}
+
 void Act(int action)
 {
     switch (action)
@@ -599,6 +811,7 @@ void Act(int action)
         Layout();
         break;
     case kClose: SetCalloutsOn(false); break;
+    case kMenu: ShowMenu(); break;
     default:
         if (action >= kVariant)
             ShowMap(config.map, action - kVariant, false);
@@ -812,6 +1025,7 @@ void Init(GLFWwindow* overlayWindow, Hooks given)
 {
     hooks = std::move(given);
     overlay = glfwGetWin32Window(overlayWindow);
+    LoadAdded();
     LoadConfig();
     CreateCalloutsWindow();
     reader.on = config.detect;
@@ -823,13 +1037,23 @@ void Init(GLFWwindow* overlayWindow, Hooks given)
 void Update()
 {
     reader.window = hooks.gameWindow ? hooks.gameWindow() : 0;
-    std::vector<int> found;
+    std::vector<Pick> picked;
+    {
+        std::lock_guard lock(picksMutex);
+        picked.swap(picks);
+    }
+    for (const Pick& pick : picked)
+        AddPicture(pick.toMap, pick.file);
+    std::vector<std::string> found;
     {
         std::lock_guard lock(reader.mutex);
         found.swap(reader.found);
     }
-    for (const int map : found)
+    for (const std::string& name : found)
     {
+        const int map = FindMap(name);
+        if (map < 0)
+            continue;
         Log(LogLevel::Info, "Map detected: %s.", Maps()[static_cast<size_t>(map)].name.c_str());
         ShowMap(map, 0, true);
         if (hooks.mapFound)
@@ -956,8 +1180,7 @@ std::string ReadMapName(const fs::path& image, std::string& text)
                 }
             stbi_image_free(pixels);
             if (const ocr::OcrEngine engine = MakeEngine())
-                if (const int map = Recognize(engine, std::move(bgra), w, h, text); map >= 0)
-                    name = Maps()[static_cast<size_t>(map)].name;
+                name = Recognize(engine, std::move(bgra), w, h, text);
         }
         winrt::uninit_apartment();
     }).join();

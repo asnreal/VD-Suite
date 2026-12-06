@@ -34,6 +34,7 @@ The menu has **Callouts** and **1v1 Timer** buttons next to **Hold to compare**:
 - Ashwood Farm and Mercy Hospital Rooftop have more than one version. When one of them starts, click its number under the map. If you don't pick one within 15 seconds, it stays on the usual version.
 - Drag the window to move it. Scroll over it to make it more or less see-through.
 - **‹ ›** switch maps, **− +** change the size, and **×** hides the callouts.
+- **⋯** adds your own pictures. **Add a map…** adds a new map, named after the picture's file, so name it as the game's banner writes it, such as `Haddonfield.png`, and detection finds it too. **Add a version of…** adds another version of the map you're on, which then shows in the picker. Pictures you added can be removed from the same menu.
 
 ### 1v1 timer
 
@@ -54,6 +55,8 @@ It's [VD 1v1 Timer](https://github.com/asnreal/VD-1v1-Timer), packaged in. Its R
 | F6, F7, F8 | The 1v1 timer's start, reset and chase keys |
 
 Change them in **Settings > Shortcuts**, or the timer's in its **⚙**.
+
+VD Suite tells you when a newer version is out: **Messages** in its window shows it with a **Download** button. Turn this off with **Check for updates** in **Settings > General**.
 
 Some tournaments don't allow visual filters or tools like these, so check the rules first.
 

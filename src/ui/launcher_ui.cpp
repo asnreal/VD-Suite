@@ -1713,7 +1713,7 @@ float SettingsBody(const Model& model, Host& host, ImVec2 min, float width)
                 host.SetSwitch(Switch::KeepEffectsVisible, *on);
         if (settings.updateChecks)
             if (const std::optional<bool> on = OnOff(flow, "updates", "Check for updates", *settings.updateChecks,
-                                                     "Asks GitHub for a newer version when VD Suite starts. Applies from the next start."))
+                                                     "Tells you when a newer VD Suite is on GitHub. It asks once when VD Suite starts."))
                 host.SetSwitch(Switch::UpdateChecks, *on);
         if (const int theme = Choices(flow, "theme", "Theme", kThemes, settings.darkMenu ? 1 : 0); theme >= 0)
             host.SetSwitch(Switch::DarkMenu, theme == 1);
