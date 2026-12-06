@@ -103,7 +103,7 @@ const fs::path& DataDirectory()
 #elif defined(__APPLE__)
         if (Home().empty())
             return fs::path();
-        fs::path path = Home() / "Library" / "Application Support" / "VD Shaders";
+        fs::path path = Home() / "Library" / "Application Support" / "VD Suite";
 #else
         const char* xdg = getenv("XDG_DATA_HOME");
         if ((!xdg || *xdg != '/') && Home().empty())
@@ -138,7 +138,7 @@ fs::path ScreenshotDirectory()
         pictures = folder;
     CoTaskMemFree(folder);
     if (!pictures.empty())
-        return pictures / "VD Shaders";
+        return pictures / "VD Suite";
 #elif !defined(__APPLE__)
     fs::path pictures;
     const char* config = getenv("XDG_CONFIG_HOME");
@@ -147,9 +147,9 @@ fs::path ScreenshotDirectory()
     else if ((config && *config == '/') || !home.empty())
         pictures = UserDirectory(ReadFile((config && *config == '/' ? fs::path(config) : home / ".config") / "user-dirs.dirs"), "XDG_PICTURES_DIR", home);
     if (!pictures.empty())
-        return pictures / "VD Shaders";
+        return pictures / "VD Suite";
 #endif
-    return home.empty() ? DataDirectory() / "Screenshots" : home / "Pictures" / "VD Shaders";
+    return home.empty() ? DataDirectory() / "Screenshots" : home / "Pictures" / "VD Suite";
 }
 
 fs::path UserDirectory(const std::string& userDirs, const std::string& name, const fs::path& home)
@@ -196,7 +196,7 @@ std::string SafeFileName(std::string name)
         name.resize(end);
     }
     name.erase(name.find_last_not_of(". ") + 1);
-    return name.empty() ? "VD Shaders" : name;
+    return name.empty() ? "VD Suite" : name;
 }
 
 #ifdef _WIN32
@@ -308,7 +308,7 @@ std::string FormatDefinitions(const std::vector<std::pair<std::string, std::stri
 
 Settings LoadSettings()
 {
-    const fs::path path = DataDirectory() / "VD Shaders.ini";
+    const fs::path path = DataDirectory() / "VD Suite.ini";
     std::error_code error;
     const bool existed = fs::exists(path, error);
 #ifdef _WIN32
@@ -316,7 +316,7 @@ Settings LoadSettings()
     std::string text = existed ? ReadFile(path) : CarryOldSettings(OldHostIniText(ReadFile(DataDirectory() / "RobloxShadeHost.ini")),
                                                                     ReadFile(DataDirectory() / "ReShade.ini"));
     if (!existed && !text.empty())
-        Log(LogLevel::Info, "VD Shaders.ini starts with the settings in RobloxShadeHost.ini and ReShade.ini.");
+        Log(LogLevel::Info, "VD Suite.ini starts with the settings in RobloxShadeHost.ini and ReShade.ini.");
     IniText ini(std::move(text));
 #else
     IniText ini(ReadFile(path));
@@ -336,7 +336,7 @@ Settings LoadSettings()
         else if (!ParseHotkey(value, hotkey))
         {
             const std::string instead = *shortcut.fallback ? std::string(shortcut.fallback) + " is used" : "it is left without keys";
-            Report(LogLevel::Warning, "%s=%s in VD Shaders.ini is not a valid shortcut, so %s.", shortcut.name, value.c_str(), instead.c_str());
+            Report(LogLevel::Warning, "%s=%s in VD Suite.ini is not a valid shortcut, so %s.", shortcut.name, value.c_str(), instead.c_str());
             ParseHotkey(shortcut.fallback, hotkey);
         }
     }
@@ -411,7 +411,7 @@ Settings LoadSettings()
 
 bool SaveSettings(const Settings& settings)
 {
-    const fs::path path = DataDirectory() / "VD Shaders.ini";
+    const fs::path path = DataDirectory() / "VD Suite.ini";
     IniText ini(ReadFile(path));
     for (const Shortcut& shortcut : kShortcuts)
         ini.Set("INPUT", shortcut.name, FormatHotkey(settings.hotkeys.*shortcut.member));
@@ -481,7 +481,7 @@ constexpr const char* kPerformanceKeys[] = { "FrameRateLimit", "EffectResolution
 
 int FrameRateLimit(const std::string& game)
 {
-    const IniText ini(ReadFile(DataDirectory() / "VD Shaders.ini"));
+    const IniText ini(ReadFile(DataDirectory() / "VD Suite.ini"));
     std::string value;
     int fps = ini.Get("PERFORMANCE", "FrameRateLimit", value) ? std::atoi(value.c_str()) : 0;
     // An empty value is a game without its own.
@@ -492,7 +492,7 @@ int FrameRateLimit(const std::string& game)
 
 void SetFrameRateLimit(const std::string& game, int fps)
 {
-    const fs::path path = DataDirectory() / "VD Shaders.ini";
+    const fs::path path = DataDirectory() / "VD Suite.ini";
     IniText ini(ReadFile(path));
     ini.Set(PerformanceSection(game), "FrameRateLimit", std::to_string(ValidFrameRate(fps)));
     if (!WriteFile(path, ini.Text()))
@@ -502,12 +502,12 @@ void SetFrameRateLimit(const std::string& game, int fps)
 fs::path GamePreset(const std::string& game)
 {
     std::string value;
-    return IniText(ReadFile(DataDirectory() / "VD Shaders.ini")).Get("GAMEPRESETS", game, value) && !value.empty() ? Resolve(value) : fs::path();
+    return IniText(ReadFile(DataDirectory() / "VD Suite.ini")).Get("GAMEPRESETS", game, value) && !value.empty() ? Resolve(value) : fs::path();
 }
 
 void SetGamePreset(const std::string& game, const fs::path& preset)
 {
-    const fs::path path = DataDirectory() / "VD Shaders.ini";
+    const fs::path path = DataDirectory() / "VD Suite.ini";
     IniText ini(ReadFile(path));
     ini.Set("GAMEPRESETS", game, Relative(preset));
     if (!WriteFile(path, ini.Text()))
@@ -516,7 +516,7 @@ void SetGamePreset(const std::string& game, const fs::path& preset)
 
 int EffectResolution(const std::string& game)
 {
-    const IniText ini(ReadFile(DataDirectory() / "VD Shaders.ini"));
+    const IniText ini(ReadFile(DataDirectory() / "VD Suite.ini"));
     std::string value;
     int percent = ini.Get("PERFORMANCE", "EffectResolution", value) ? atoi(value.c_str()) : 100;
     // An empty value is a game without its own.
@@ -528,7 +528,7 @@ int EffectResolution(const std::string& game)
 
 void SetEffectResolution(const std::string& game, int percent)
 {
-    const fs::path path = DataDirectory() / "VD Shaders.ini";
+    const fs::path path = DataDirectory() / "VD Suite.ini";
     IniText ini(ReadFile(path));
     ini.Set(PerformanceSection(game), "EffectResolution", std::to_string(percent));
     if (!WriteFile(path, ini.Text()))
@@ -537,7 +537,7 @@ void SetEffectResolution(const std::string& game, int percent)
 
 bool HdrOutput(const std::string& game)
 {
-    const IniText ini(ReadFile(DataDirectory() / "VD Shaders.ini"));
+    const IniText ini(ReadFile(DataDirectory() / "VD Suite.ini"));
     std::string value;
     bool on = ini.Get("PERFORMANCE", "HdrOutput", value) && atoi(value.c_str()) != 0;
     // An empty value is a game without its own.
@@ -548,7 +548,7 @@ bool HdrOutput(const std::string& game)
 
 void SetHdrOutput(const std::string& game, bool on)
 {
-    const fs::path path = DataDirectory() / "VD Shaders.ini";
+    const fs::path path = DataDirectory() / "VD Suite.ini";
     IniText ini(ReadFile(path));
     ini.Set(PerformanceSection(game), "HdrOutput", on ? "1" : "0");
     if (!WriteFile(path, ini.Text()))
@@ -557,7 +557,7 @@ void SetHdrOutput(const std::string& game, bool on)
 
 std::vector<std::array<float, 5>> UiMask(const std::string& game)
 {
-    const IniText ini(ReadFile(DataDirectory() / "VD Shaders.ini"));
+    const IniText ini(ReadFile(DataDirectory() / "VD Suite.ini"));
     std::vector<std::array<float, 5>> areas;
     std::string value;
     if (!ini.Get(PerformanceSection(game), "UiMask", value))
@@ -587,7 +587,7 @@ void SetUiMask(const std::string& game, const std::vector<std::array<float, 5>>&
         snprintf(text, sizeof(text), "%s%.4f,%.4f,%.4f,%.4f%s", value.empty() ? "" : ";", area[0], area[1], area[2], area[3], area[4] != 0 ? ",scene" : "");
         value += text;
     }
-    const fs::path path = DataDirectory() / "VD Shaders.ini";
+    const fs::path path = DataDirectory() / "VD Suite.ini";
     IniText ini(ReadFile(path));
     ini.Set(PerformanceSection(game), "UiMask", value);
     if (!WriteFile(path, ini.Text()))
@@ -597,12 +597,12 @@ void SetUiMask(const std::string& game, const std::vector<std::array<float, 5>>&
 bool DetectUi(const std::string& game)
 {
     std::string value;
-    return IniText(ReadFile(DataDirectory() / "VD Shaders.ini")).Get(PerformanceSection(game), "DetectUi", value) && value == "1";
+    return IniText(ReadFile(DataDirectory() / "VD Suite.ini")).Get(PerformanceSection(game), "DetectUi", value) && value == "1";
 }
 
 void SetDetectUi(const std::string& game, bool on)
 {
-    const fs::path path = DataDirectory() / "VD Shaders.ini";
+    const fs::path path = DataDirectory() / "VD Suite.ini";
     IniText ini(ReadFile(path));
     ini.Set(PerformanceSection(game), "DetectUi", on ? "1" : "0");
     if (!WriteFile(path, ini.Text()))
@@ -614,7 +614,7 @@ void RenamePerformance(const std::string& from, const std::string& to)
     // Sections are found without case, so a name that only changes case already has its settings.
     if (Lowercase(from) == Lowercase(to))
         return;
-    const fs::path path = DataDirectory() / "VD Shaders.ini";
+    const fs::path path = DataDirectory() / "VD Suite.ini";
     IniText ini(ReadFile(path));
     std::string value;
     for (const char* key : kPerformanceKeys)
@@ -632,7 +632,7 @@ void RemovePerformance(const std::string& game)
     // Empty is [PERFORMANCE] itself.
     if (game.empty())
         return;
-    const fs::path path = DataDirectory() / "VD Shaders.ini";
+    const fs::path path = DataDirectory() / "VD Suite.ini";
     IniText ini(ReadFile(path));
     std::string value;
     for (const char* key : kPerformanceKeys)

@@ -1,14 +1,16 @@
 ## Install
 
-1. Download **VD-Shaders-Setup.exe** below and run it.
+1. Download **VD-Suite-Setup.exe** below and run it.
 2. If Windows warns you, click **More info**, then **Run anyway**. Setup isn't code-signed.
-3. Start VD Shaders, then the game, and press **Home**.
+3. Start VD Suite, then the game, and press **Home**.
 
 Updating keeps your presets and settings.
 
 ## What's in it
 
-- Presets for Bay Harbor, Asylum, Ashwood Farm and Village, and one for every other map
-- 9 effects: DeHaze, LiftGammaGain, Local Contrast, Vibrance, Colourfulness, Sharpening, Deband, SMAA and Selective Color
+- **VD Shaders**: presets for Ashwood Farm, Firelink Shrine, Mount Massive Asylum, The Bay Harbor and Valdelobos Village, and one for every other map
+- **VD Callouts**: callouts for all 9 maps, with a picker for the maps that have more than one version
+- **Map detection**: reads the map's name when a round starts, then switches the callouts and the preset
+- **VD 1v1s**: the chase timer for 1v1s
 
-Windows only. Based on [Unishade](https://github.com/OMouta/Unishade) by OMouta.
+Windows only. The effects part is based on [Unishade](https://github.com/OMouta/Unishade) by OMouta.

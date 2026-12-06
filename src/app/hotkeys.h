@@ -34,6 +34,8 @@ struct InputHotkeys
     Hotkey nextPreset;
     Hotkey previousPreset;
     Hotkey debugInfo;
+    Hotkey nextMap;
+    Hotkey previousMap;
 };
 
 enum HotkeyId
@@ -46,6 +48,8 @@ enum HotkeyId
     kNextPresetHotkey,
     kPreviousPresetHotkey,
     kDebugInfoHotkey,
+    kNextMapHotkey,
+    kPreviousMapHotkey,
 };
 
 struct Shortcut
@@ -71,17 +75,21 @@ inline constexpr Shortcut kShortcuts[] = {
     { &InputHotkeys::nextPreset, kNextPresetHotkey, "NextPresetKey", "Cmd+Shift+Right", false, "Next preset" },
     { &InputHotkeys::previousPreset, kPreviousPresetHotkey, "PreviousPresetKey", "Cmd+Shift+Left", false, "Previous preset" },
     { &InputHotkeys::debugInfo, kDebugInfoHotkey, "DebugInfoKey", "", false, "Show or hide debug info" },
+    { &InputHotkeys::nextMap, kNextMapHotkey, "NextMapKey", "", false, "Next callout map" },
+    { &InputHotkeys::previousMap, kPreviousMapHotkey, "PreviousMapKey", "", false, "Previous callout map" },
 };
 #else
 inline constexpr Shortcut kShortcuts[] = {
     { &InputHotkeys::input, kEditModeHotkey, "ToggleKey", "Home", false, "Open or close the menu" },
     { &InputHotkeys::overlay, kOverlayToggleHotkey, "OverlayToggleKey", "Ctrl+F8", true, "Turn effects on or off" },
-    { &InputHotkeys::compare, kCompareHotkey, "CompareKey", "F7", false, "Hold to compare with the game" },
+    { &InputHotkeys::compare, kCompareHotkey, "CompareKey", "Ctrl+F7", false, "Hold to compare with the game" },
     { &InputHotkeys::screenshot, kScreenshotHotkey, "ScreenshotKey", "Ctrl+F9", false, "Screenshot" },
     { &InputHotkeys::beforeAfter, kBeforeAfterHotkey, "BeforeAfterKey", "Ctrl+F10", false, "Before and after screenshot" },
     { &InputHotkeys::nextPreset, kNextPresetHotkey, "NextPresetKey", "Ctrl+PageDown", false, "Next preset" },
     { &InputHotkeys::previousPreset, kPreviousPresetHotkey, "PreviousPresetKey", "Ctrl+PageUp", false, "Previous preset" },
     { &InputHotkeys::debugInfo, kDebugInfoHotkey, "DebugInfoKey", "", false, "Show or hide debug info" },
+    { &InputHotkeys::nextMap, kNextMapHotkey, "NextMapKey", "Ctrl+Shift+Right", false, "Next callout map" },
+    { &InputHotkeys::previousMap, kPreviousMapHotkey, "PreviousMapKey", "Ctrl+Shift+Left", false, "Previous callout map" },
 };
 #endif
 

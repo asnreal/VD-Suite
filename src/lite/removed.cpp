@@ -1,4 +1,4 @@
-// VD Shaders has no add-ons, downloads, updates or Discord status. Unishade's other code still asks for them in a few
+// VD Suite has no add-ons, downloads, updates or Discord status. Unishade's other code still asks for them in a few
 // places, and gets these, which do nothing. So no code that opens a connection or loads another program's DLL is built.
 
 #include "addons/addons.h"

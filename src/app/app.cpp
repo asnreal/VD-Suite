@@ -1,4 +1,7 @@
 #include "app/app.h"
+#ifdef _WIN32
+#include "vd/suite.h"
+#endif
 #include "app/log.h"
 #include "effects/uimask.h"
 #include "gpu/upscale.h"
@@ -147,7 +150,7 @@ bool App::Init(std::string& error)
     glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE);
     glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
     // The same sizes as on Windows, at 100% scaling.
-    launcher.window = glfwCreateWindow(1120, 740, "VD Shaders", nullptr, nullptr);
+    launcher.window = glfwCreateWindow(1120, 740, "VD Suite", nullptr, nullptr);
     if (!launcher.window || !launcher.surface.Create(launcher.window, false, error) || !InitUi(launcher, error))
     {
         if (error.empty())
@@ -175,7 +178,7 @@ bool App::Init(std::string& error)
     glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
     glfwWindowHint(GLFW_AUTO_ICONIFY, GLFW_FALSE);
     platform::PrepareOverlayWindow();
-    overlay.window = glfwCreateWindow(64, 64, "VD Shaders overlay", nullptr, nullptr);
+    overlay.window = glfwCreateWindow(64, 64, "VD Suite overlay", nullptr, nullptr);
     if (!overlay.window)
     {
         error = "Could not create the overlay window.";
@@ -184,6 +187,22 @@ bool App::Init(std::string& error)
     platform::SetupOverlayWindow(overlay.window);
     if (!overlay.surface.Create(overlay.window, true, error) || !InitUi(overlay, error))
         return false;
+
+#ifdef _WIN32
+    vd::Init(overlay.window,
+             { .visible = [this] { return overlayVisible && active.has_value(); },
+               .gameWindow = [this]() -> uint64_t { return active && inFront ? active->id : 0; },
+               .mapFound = [this](const std::string& map, const std::string& preset) {
+                   // A map without its own preset gets the one for every map.
+                   fs::path path = PresetsDirectory() / ((preset.empty() ? std::string("DbD-Bright") : preset) + ".ini");
+                   std::error_code missing;
+                   if (!fs::exists(path, missing))
+                       path = PresetsDirectory() / "DbD-Bright.ini";
+                   if (fs::exists(path, missing))
+                       SwitchPreset(path, true, false);
+                   ShowToast(map);
+               } });
+#endif
 
     // Closing the launcher leaves Unishade running in the notification area, where Quit ends it. Without one, it quits.
     platform::AddTrayIcon({ .open = [this] { ShowLauncher(); },
@@ -210,7 +229,7 @@ bool App::Init(std::string& error)
             Report(LogLevel::Warning, "%s is used by another program, so it cannot %s.", FormatHotkey(settings.hotkeys.*shortcut.member).c_str(),
                    Lowercase(shortcut.label).c_str());
     if (!platform::HasCapturePermission())
-        Report(LogLevel::Warning, "VD Shaders needs permission to record the screen before it can copy the game's picture.");
+        Report(LogLevel::Warning, "VD Suite needs permission to record the screen before it can copy the game's picture.");
     return true;
 }
 
@@ -262,6 +281,9 @@ void App::Run()
         inFront = active && (platform::ProcessInFront(active->pid) || overlayFocused);
         UpdateGameHotkeys();
         UpdateOverlay();
+#ifdef _WIN32
+        vd::Update();
+#endif
         // A menu on its way out has nowhere to go once the overlay hides.
         if (menuClosing && !overlayVisible)
             ForgetMenu(*this);
@@ -385,6 +407,9 @@ void App::Shutdown()
     if (gpu.device)
         vkDeviceWaitIdle(gpu.device);
     addons.Shutdown();
+#ifdef _WIN32
+    vd::Shutdown();
+#endif
     for (UiWindow* ui : { &overlay, &launcher })
     {
         ShutdownUi(*ui);
@@ -411,7 +436,7 @@ void App::StartCapture(const platform::Window& window)
             window.pid, window.title.c_str(), platform::ProcessExecutable(window.pid).c_str());
     if (!platform::HasCapturePermission())
     {
-        lastCaptureError = "VD Shaders needs permission to record the screen.";
+        lastCaptureError = "VD Suite needs permission to record the screen.";
         captureRetry = Now() + 2;
         return;
     }
@@ -448,7 +473,7 @@ void App::StartCapture(const platform::Window& window)
 #endif
     if (!startHintShown)
     {
-        ShowToast("opens the VD Shaders menu", 6, HotkeyText(kEditModeHotkey));
+        ShowToast("opens the VD Suite menu", 6, HotkeyText(kEditModeHotkey));
         startHintShown = true;
     }
 }
@@ -573,7 +598,7 @@ void App::NoticeWindowless(const std::vector<GameProcess>& processes)
             since[process.pid] = first;
             if (Now() - first >= 10 && windowlessNoticed.insert(process.pid).second)
                 Report(LogLevel::Warning,
-                       "%s is running without an X11 window, so VD Shaders cannot see it. VD Shaders works with games that run through "
+                       "%s is running without an X11 window, so VD Suite cannot see it. VD Suite works with games that run through "
                        "XWayland: start this one with SDL_VIDEODRIVER=x11, or turn off Wayland in Wine, Proton or the game's launcher.",
                        autoGames[process.game].name.c_str());
         }
@@ -814,7 +839,7 @@ void App::SaveFrames()
     localtime_r(&now, &local);
 #endif
     strftime(stamp, sizeof(stamp), "%Y-%m-%d %H-%M-%S", &local);
-    const fs::path path = DataDirectory() / (std::string("VD Shaders frames ") + stamp + ".csv");
+    const fs::path path = DataDirectory() / (std::string("VD Suite frames ") + stamp + ".csv");
     if (!WriteFile(path, frameHistory.Csv()))
     {
         Report(LogLevel::Warning, "Could not save the frames to %s.", path.string().c_str());
@@ -1010,6 +1035,13 @@ void App::OnHotkey(int id, bool pressed)
         if (pressed)
             StepPreset(id == kNextPresetHotkey ? 1 : -1);
         break;
+#ifdef _WIN32
+    case kNextMapHotkey:
+    case kPreviousMapHotkey:
+        if (pressed)
+            vd::StepMap(id == kNextMapHotkey ? 1 : -1);
+        break;
+#endif
     case kDebugInfoHotkey:
         if (pressed)
         {
@@ -1408,7 +1440,7 @@ void App::SaveScreenshot()
 #endif
     strftime(stamp, sizeof(stamp), "%Y-%m-%d %H-%M-%S", &local);
     // Window titles can hold anything, slashes included, so the name keeps none of that.
-    std::string name = SafeFileName(active ? active->title : "VD Shaders") + " " + stamp;
+    std::string name = SafeFileName(active ? active->title : "VD Suite") + " " + stamp;
     // Another screenshot in the same second gets a name of its own, rather than the same file written twice at once.
     screenshotsInStamp = screenshotStamp == stamp ? screenshotsInStamp + 1 : 1;
     screenshotStamp = stamp;

@@ -1,35 +1,74 @@
-# VD Shaders
+# VD Suite
 
-Brighter, clearer maps for the Roblox game Violence District. It draws the effects in a window over the game and doesn't change the game itself.
+Everything for the Roblox game Violence District in one app: brighter maps, map callouts and a 1v1 timer. It draws over the game and only reads the screen. It doesn't change the game.
 
-## [Download for Windows](https://github.com/asnreal/VD-Shaders/releases/latest/download/VD-Shaders-Setup.exe)
+## [Download for Windows](https://github.com/asnreal/VD-Suite/releases/latest/download/VD-Suite-Setup.exe)
 
-2 MB. Every version is on the [releases page](https://github.com/asnreal/VD-Shaders/releases).
+Every version is on the [releases page](https://github.com/asnreal/VD-Suite/releases).
+
+## What's in it
+
+- **VD Shaders**: makes dark and foggy maps easier to see, with a preset for each map.
+- **VD Callouts**: the map's callouts in a window over the game.
+- **Map detection**: when a round starts, it reads the map's name from the game and switches the callouts and the preset to it.
+- **VD 1v1s**: times chases in 1v1s from the survivor's portrait.
 
 ## How to install
 
-1. Click **Download for Windows** above and open `VD-Shaders-Setup.exe`.
+1. Click **Download for Windows** above and open `VD-Suite-Setup.exe`.
 2. If Windows warns you, click **More info**, then **Run anyway**. Setup isn't code-signed.
 3. Click **Install**, then **Open**.
 
+To remove it, open Windows' **Settings > Apps > Installed apps** and uninstall **VD Suite**.
+
 ## How to use
 
-1. Start VD Shaders, then the game in windowed or borderless mode.
+1. Start VD Suite, then the game in windowed or borderless mode.
 2. Press **Home** in the game for the menu.
-3. Pick your map's preset with the arrows in the menu, or with **Ctrl+PageUp** and **Ctrl+PageDown**.
 
-To remove it, open Windows' **Settings > Apps > Installed apps** and uninstall **VD Shaders**.
+Turn each part on or off in **Settings > General**: **Map callouts**, **Detect the map** and **1v1 timer**.
 
-It has presets for Bay Harbor, Asylum, Ashwood Farm and Village, and one for every other map. Some tournaments don't allow visual filters, so check the rules first.
+### Callouts
 
-For map callouts, see [ImageOverlay](https://github.com/asnreal/ImageOverlay).
+- When a round starts, the callouts switch to the map by themselves.
+- Ashwood Farm and Mercy Hospital Rooftop have more than one version. When one of them starts, click its number under the map. If you don't pick one within 15 seconds, it stays on the usual version.
+- Drag the window to move it. Scroll over it to make it more or less see-through.
+- **‹ ›** switch maps, **− +** change the size, and **×** hides the callouts.
 
-To time 1v1 chases, see [VD 1v1 Timer](https://github.com/asnreal/VD-1v1-Timer).
+### 1v1 timer
+
+1. In a match, click **Area** on the timer and drag a box around the survivor's portrait in the bottom left.
+2. Press **F6** to start. It stops by itself when the survivor goes down.
+3. Press **F6** for the next round, or **F7** to reset.
+
+It's [VD 1v1 Timer](https://github.com/asnreal/VD-1v1-Timer), packaged in. Its README explains everything it shows.
+
+### Shortcuts
+
+| Key | Does |
+|---|---|
+| Home | Opens or closes the menu |
+| Ctrl+PageUp, Ctrl+PageDown | Switch presets |
+| Ctrl+Shift+Left, Ctrl+Shift+Right | Switch the callouts' map |
+| Ctrl+F7 | Hold to see the game without effects |
+| F6, F7, F8 | The 1v1 timer's start, reset and chase keys |
+
+Change them in **Settings > Shortcuts**, or the timer's in its **⚙**.
+
+Some tournaments don't allow visual filters or tools like these, so check the rules first.
+
+## The apps on their own
+
+- [VD Shaders](https://github.com/asnreal/VD-Shaders): just the effects
+- [VD 1v1 Timer](https://github.com/asnreal/VD-1v1-Timer): just the timer
+- [ImageOverlay](https://github.com/asnreal/ImageOverlay): just the callouts, without map detection
+
+Don't run VD Suite and VD Shaders at the same time. VD Suite tells you if VD Shaders is open.
 
 ## Building
 
-`build.ps1` builds the app and Setup. It needs Visual Studio 2022 Build Tools with C++, and CMake.
+`build.ps1` builds the app, the timer and Setup into `dist`. It needs Visual Studio 2022 Build Tools with C++, CMake, and Python with the packages in `vd1v1s/requirements.txt` and PyInstaller.
 
 ## Credits
 
-This is a small, modified version of [Unishade](https://github.com/OMouta/Unishade) by OMouta, under the [MIT license](LICENSE). It isn't made or supported by the Unishade project. The effects are by their own authors, listed in [package/licenses](package/licenses/README.txt).
+The effects part is a small, modified version of [Unishade](https://github.com/OMouta/Unishade) by OMouta, under the [MIT license](LICENSE). It isn't made or supported by the Unishade project. The effects are by their own authors, listed in [package/licenses](package/licenses/README.txt).

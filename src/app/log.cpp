@@ -320,17 +320,17 @@ void Write(LogLevel level, bool report, const char* format, va_list args)
     {
         fflush(file);
         std::error_code error;
-        std::filesystem::rename(path, DataDirectory() / "VD Shaders.previous.log", error);
+        std::filesystem::rename(path, DataDirectory() / "VD Suite.previous.log", error);
         if (!error)
         {
             fclose(file);
             file = fopen(path.string().c_str(), "a");
             logSize = 0;
             if (file)
-                logSize = static_cast<size_t>(fprintf(file, "VD Shaders " UNISHADE_VERSION " log continued. Earlier entries are in VD Shaders.previous.log.\n"));
+                logSize = static_cast<size_t>(fprintf(file, "VD Suite " UNISHADE_VERSION " log continued. Earlier entries are in VD Suite.previous.log.\n"));
         }
         else
-            fprintf(stderr, "Could not rotate VD Shaders.log: %s\n", error.message().c_str());
+            fprintf(stderr, "Could not rotate VD Suite.log: %s\n", error.message().c_str());
     }
     for (FILE* out : { file, stderr })
         if (out)
@@ -340,7 +340,7 @@ void Write(LogLevel level, bool report, const char* format, va_list args)
             if (out == file && written > 0)
                 logSize += static_cast<size_t>(written);
             if (fflush(out) != 0 || written < 0)
-                fprintf(stderr, "Could not write VD Shaders.log: %s\n", strerror(errno));
+                fprintf(stderr, "Could not write VD Suite.log: %s\n", strerror(errno));
         }
     if (!report && level != LogLevel::Warning && level != LogLevel::Error)
         return;
@@ -371,9 +371,9 @@ void InstallCrashHandlers()
 
 void InitLog()
 {
-    path = DataDirectory() / "VD Shaders.log";
+    path = DataDirectory() / "VD Suite.log";
     std::error_code ignored;
-    std::filesystem::rename(path, DataDirectory() / "VD Shaders.old.log", ignored);
+    std::filesystem::rename(path, DataDirectory() / "VD Suite.old.log", ignored);
     file = fopen(path.string().c_str(), "a");
     const int openError = file ? 0 : errno;
     std::error_code sizeError;
@@ -387,10 +387,10 @@ void InitLog()
 #else
     const long pid = static_cast<long>(getpid());
 #endif
-    Log(LogLevel::Info, "VD Shaders %s on %s", UNISHADE_VERSION, SystemName().c_str());
+    Log(LogLevel::Info, "VD Suite %s on %s", UNISHADE_VERSION, SystemName().c_str());
     Log(LogLevel::Info, "Session started: pid=%ld, build=" __DATE__ " " __TIME__ ", data=%s.", pid, path.parent_path().string().c_str());
     if (!file)
-        Log(LogLevel::Warning, "Could not open VD Shaders.log: %s.", strerror(openError));
+        Log(LogLevel::Warning, "Could not open VD Suite.log: %s.", strerror(openError));
     else if (ignored && ignored != std::errc::no_such_file_or_directory)
         Log(LogLevel::Warning, "Could not preserve the previous log: %s. Appending to it instead.", ignored.message().c_str());
 #ifdef __APPLE__
@@ -402,7 +402,7 @@ void InitLog()
 void InitTerminalLog()
 {
     InstallCrashHandlers();
-    Log(LogLevel::Info, "VD Shaders %s on %s", UNISHADE_VERSION, SystemName().c_str());
+    Log(LogLevel::Info, "VD Suite %s on %s", UNISHADE_VERSION, SystemName().c_str());
 }
 
 void FlushLog()

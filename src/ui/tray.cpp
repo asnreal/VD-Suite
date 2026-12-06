@@ -1555,7 +1555,7 @@ float AskSheet(Frame& f, ImVec2 min, float width)
     }
     case Question::ResetShortcuts:
     {
-        const int clicked = Header(f, min, width, "Reset every shortcut?", "They go back to the keys VD Shaders starts with.",
+        const int clicked = Header(f, min, width, "Reset every shortcut?", "They go back to the keys VD Suite starts with.",
                                    { { "Cancel", PillStyle::Text }, { "Reset", PillStyle::Black } }, height, true);
         if (clicked == 1)
             f.host.ResetShortcuts();
@@ -1702,7 +1702,7 @@ float MoreSheet(Frame& f, ImVec2 min, float width, float space)
                                       }
                                   ImGui::PopID();
                               } });
-        fields.push_back(Note("The most frames a second VD Shaders shows. A lower limit leaves more of the GPU to the game.", kMist, width));
+        fields.push_back(Note("The most frames a second VD Suite shows. A lower limit leaves more of the GPU to the game.", kMist, width));
         if (performance.effectResolution)
         {
             fields.push_back(Choices("resolution", "Effect resolution", { "100%", "75%", "50%" }, ChoiceOf(kEffectResolutions, *performance.effectResolution),
@@ -1744,7 +1744,7 @@ float MoreSheet(Frame& f, ImVec2 min, float width, float space)
             }
             places.push_back({ "Messages", PillStyle::Text });
             opens.push_back(Open::Messages);
-            fields.push_back(Actions("launcher", "VD Shaders", places, [opens](int pressed) { requested = opens[static_cast<size_t>(pressed)]; }, width));
+            fields.push_back(Actions("launcher", "VD Suite", places, [opens](int pressed) { requested = opens[static_cast<size_t>(pressed)]; }, width));
         }
         fields.push_back(Heading("Menu"));
         if (settings.menuSize && !page)

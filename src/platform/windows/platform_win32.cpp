@@ -161,7 +161,7 @@ void ShowTrayIcon()
     data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     data.uCallbackMessage = kTrayMessage;
     data.hIcon = trayIcon;
-    wcscpy_s(data.szTip, std::size(data.szTip), L"VD Shaders");
+    wcscpy_s(data.szTip, std::size(data.szTip), L"VD Suite");
     // TaskbarCreated also comes when the taskbar's scaling changes, while the icon is still there.
     Shell_NotifyIconW(NIM_DELETE, &data);
     trayShown = Shell_NotifyIconW(NIM_ADD, &data) != FALSE;
@@ -201,7 +201,7 @@ void TrayMenu(int x, int y)
     const HMENU menu = CreatePopupMenu();
     if (!menu)
         return;
-    AppendMenuW(menu, MF_STRING, kOpenCommand, L"Open VD Shaders");
+    AppendMenuW(menu, MF_STRING, kOpenCommand, L"Open VD Suite");
     AppendMenuW(menu, MF_STRING | (tray.effectsShown() ? MF_CHECKED : MF_UNCHECKED), kEffectsCommand, L"Show effects");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, kQuitCommand, L"Quit");
@@ -1085,7 +1085,7 @@ bool Init(std::string& error)
     windowClass.lpfnWndProc = MessageProc;
     windowClass.hInstance = GetModuleHandleW(nullptr);
     // Setup finds a running Unishade by this name.
-    windowClass.lpszClassName = L"VDShadersMessages";
+    windowClass.lpszClassName = L"VDSuiteMessages";
     RegisterClassW(&windowClass);
     messageWindow =
         CreateWindowExW(WS_EX_TOOLWINDOW, windowClass.lpszClassName, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, windowClass.hInstance, nullptr);
@@ -1100,7 +1100,7 @@ bool Init(std::string& error)
     ChangeWindowMessageFilterEx(messageWindow, kTrayMessage, MSGFLT_ALLOW, nullptr);
     if (!wgc::GraphicsCaptureSession::IsSupported())
     {
-        error = "Windows Graphics Capture is not available, and VD Shaders needs it to copy the game's picture. Update Windows and the graphics driver.";
+        error = "Windows Graphics Capture is not available, and VD Suite needs it to copy the game's picture. Update Windows and the graphics driver.";
         return false;
     }
     RequestBorderlessCapture();
@@ -1464,7 +1464,7 @@ namespace
 // without removing them.
 constexpr wchar_t kRunKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 constexpr wchar_t kStartupApprovedKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
-constexpr wchar_t kRunValue[] = L"VD Shaders";
+constexpr wchar_t kRunValue[] = L"VD Suite";
 
 std::wstring StartCommand()
 {
@@ -1513,9 +1513,9 @@ void SetStartWithWindows(bool start)
             status = ERROR_SUCCESS;
     }
     if (status != ERROR_SUCCESS)
-        Report(LogLevel::Warning, "Could not change whether VD Shaders starts with Windows (error %ld).", static_cast<long>(status));
+        Report(LogLevel::Warning, "Could not change whether VD Suite starts with Windows (error %ld).", static_cast<long>(status));
     else
-        Log(LogLevel::Info, start ? "VD Shaders starts with Windows." : "VD Shaders no longer starts with Windows.");
+        Log(LogLevel::Info, start ? "VD Suite starts with Windows." : "VD Suite no longer starts with Windows.");
 }
 
 void SetSessionEndCallback(std::function<void()> callback)
@@ -1765,13 +1765,13 @@ bool Relaunch()
 // Started from Explorer, nobody sees the terminal.
 void ShowStartupError(const std::string& message)
 {
-    MessageBoxW(nullptr, Wide(message).c_str(), L"VD Shaders could not start", MB_OK | MB_ICONERROR);
+    MessageBoxW(nullptr, Wide(message).c_str(), L"VD Suite could not start", MB_OK | MB_ICONERROR);
 }
 
 // On a thread of its own, since the dialog runs until it is answered and the game still has to be drawn over.
 void ChooseProgram(std::function<void(std::optional<std::string>)> done)
 {
-    std::thread([done = std::move(done), owner = FindWindowW(L"GLFW30", L"VD Shaders")] {
+    std::thread([done = std::move(done), owner = FindWindowW(L"GLFW30", L"VD Suite")] {
         std::wstring file(32768, L'\0');
         OPENFILENAMEW ask{ sizeof(ask) };
         ask.hwndOwner = owner;
@@ -1786,12 +1786,12 @@ void ChooseProgram(std::function<void(std::optional<std::string>)> done)
 // Brings the running Unishade's launcher to the front. GLFW names its windows' class GLFW30.
 bool UnishadeRunning()
 {
-    return FindWindowW(L"GLFW30", L"Unishade") != nullptr;
+    return FindWindowW(L"GLFW30", L"Unishade") != nullptr || FindWindowW(L"GLFW30", L"VD Shaders") != nullptr;
 }
 
 void ShowAlreadyRunning()
 {
-    if (const HWND launcher = FindWindowW(L"GLFW30", L"VD Shaders"))
+    if (const HWND launcher = FindWindowW(L"GLFW30", L"VD Suite"))
     {
         ShowWindow(launcher, IsIconic(launcher) ? SW_RESTORE : SW_SHOW);
         SetForegroundWindow(launcher);

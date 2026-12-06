@@ -17,6 +17,9 @@
 #include "ui/debug_view.h"
 #include "ui/kit.h"
 #include "ui/launcher_ui.h"
+#ifdef _WIN32
+#include "vd/suite.h"
+#endif
 #include "ui/menu_layout.h"
 #include "ui/theme.h"
 
@@ -380,6 +383,8 @@ constexpr const char* kShortcutDescriptions[] = {
     "Switches to the next preset in the game's list.",
     "Switches to the preset before it.",
     "Frame rates and frame times over the game.",
+    "Shows the next map, or the next version of it, in the callouts.",
+    "Shows the map before it in the callouts.",
 };
 static_assert(std::size(kShortcutDescriptions) == std::size(kShortcuts));
 
@@ -613,7 +618,7 @@ void DrawDebugInfo(App& app, float scale)
     model.size = app.settings.debugInfoSize;
     // On its way out the menu has given the mouse back to the game.
     model.editing = app.menuOpen;
-    model.about = "VD Shaders " UNISHADE_VERSION;
+    model.about = "VD Suite " UNISHADE_VERSION;
     char text[64];
     // Each has an id, which Unishade.ini lists the lines by.
     const auto line = [&](const char* id, const char* name, const char* value, bool caution = false) {
@@ -1323,6 +1328,14 @@ public:
             SaveSettings(app.settings);
             Log(LogLevel::Info, "Settings: discord_presence=%d.", on);
         }
+#ifdef _WIN32
+        else if (which == launcher::Switch::Callouts)
+            vd::SetCalloutsOn(on);
+        else if (which == launcher::Switch::DetectMap)
+            vd::SetDetectOn(on);
+        else if (which == launcher::Switch::Timer)
+            vd::SetTimerOn(on);
+#endif
         else if (which == launcher::Switch::UpdateChecks)
         {
             app.settings.updateChecks = on;
@@ -1986,32 +1999,32 @@ void DescribeCards(App& app, launcher::Model& model)
 #ifdef _WIN32
         const char* how = "Download the new Setup and run it. Your presets and settings stay.";
 #else
-        const char* how = "Download it and put it in place of this VD Shaders. Your presets and settings stay.";
+        const char* how = "Download it and put it in place of this VD Suite. Your presets and settings stay.";
 #endif
         if (!update.installable)
-            card({ .title = "VD Shaders " + update.version + " is available",
+            card({ .title = "VD Suite " + update.version + " is available",
                    .text = how,
                    .attention = true,
                    .buttons = { "Download" } },
                  { page });
         else if (install.stage == UpdateStage::Downloading)
-            card({ .title = "Updating to VD Shaders " + update.version,
+            card({ .title = "Updating to VD Suite " + update.version,
                    .text = "Downloading Setup",
                    .progress = install.fraction,
                    .buttons = { "Cancel" } },
                  { CancelUpdate });
         else if (install.stage == UpdateStage::Installing)
-            card({ .title = "Updating to VD Shaders " + update.version,
-                   .text = "Setup is installing it. VD Shaders closes and starts again when it is done." });
+            card({ .title = "Updating to VD Suite " + update.version,
+                   .text = "Setup is installing it. VD Suite closes and starts again when it is done." });
         else if (install.stage == UpdateStage::Failed)
-            card({ .title = "VD Shaders " + update.version + " was not installed",
+            card({ .title = "VD Suite " + update.version + " was not installed",
                    .text = install.error,
                    .attention = true,
                    .buttons = { "Try again", "Release page" } },
                  { InstallUpdate, page });
         else
-            card({ .title = "VD Shaders " + update.version + " is available",
-                   .text = "VD Shaders downloads its Setup, installs it and starts again. Your presets and settings stay.",
+            card({ .title = "VD Suite " + update.version + " is available",
+                   .text = "VD Suite downloads its Setup, installs it and starts again. Your presets and settings stay.",
                    .attention = true,
                    .buttons = { "Update", "What's new" } },
                  { InstallUpdate, page });
@@ -2027,16 +2040,16 @@ void DescribeCards(App& app, launcher::Model& model)
             if (platform::Relaunch())
                 glfwSetWindowShouldClose(app.launcher.window, GLFW_TRUE);
             else
-                Report(LogLevel::Warning, "Could not start VD Shaders again. Quit it and open it again.");
+                Report(LogLevel::Warning, "Could not start VD Suite again. Quit it and open it again.");
         };
-        launcher::Card permission{ .title = "VD Shaders needs to record the screen",
-                                   .text = "macOS asks before a program can copy another program's window. Allow VD Shaders under Privacy & Security, "
-                                           "Screen & System Audio Recording, then restart VD Shaders.",
+        launcher::Card permission{ .title = "VD Suite needs to record the screen",
+                                   .text = "macOS asks before a program can copy another program's window. Allow VD Suite under Privacy & Security, "
+                                           "Screen & System Audio Recording, then restart VD Suite.",
                                    .attention = true,
                                    .buttons = { "Allow screen recording" } };
         if (launcherState.permissionRequested)
         {
-            permission.buttons = { "Restart VD Shaders", "Allow screen recording" };
+            permission.buttons = { "Restart VD Suite", "Allow screen recording" };
             card(std::move(permission), { restart, request });
         }
         else
@@ -2266,6 +2279,12 @@ launcher::Model DescribeLauncher(App& app)
     model.settings.startWithWindows = launcherState.startsWithWindows;
 #endif
     model.settings.autoSavePresets = app.settings.autoSavePresets;
+#ifdef _WIN32
+    model.settings.callouts = vd::CalloutsOn();
+    model.settings.detectMap = vd::DetectOn();
+    if (vd::TimerAvailable())
+        model.settings.timer = vd::TimerOn();
+#endif
     model.settings.debugInfo = app.settings.debugInfo;
     model.settings.uiMaskShown = app.showUiMask;
     if (platform::OverlayCanStayBehind())

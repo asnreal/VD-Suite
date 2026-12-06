@@ -12,4 +12,4 @@ jobs:
       - uses: actions/checkout@v4
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/VD-Shaders-Setup.exe --title "VD Shaders ${GITHUB_REF_NAME#v}" --notes-file RELEASE.md
+        run: gh release create "$GITHUB_REF_NAME" dist/VD-Suite-Setup.exe --title "VD Suite ${GITHUB_REF_NAME#v}" --notes-file RELEASE.md

@@ -264,6 +264,10 @@ struct Settings
     // The tray says how its tiles work, until the user says they have it.
     bool menuHints = false;
     std::optional<bool> keepEffectsVisible;
+    // Violence District's tools: the map's callouts, reading the map from its banner, and the 1v1 timer.
+    std::optional<bool> callouts;
+    std::optional<bool> detectMap;
+    std::optional<bool> timer;
     std::optional<bool> updateChecks;
     std::optional<Performance> performance; // for every game without its own
     std::optional<bool> debugInfo;
@@ -409,6 +413,9 @@ enum class Switch
     DarkMenu,
     Effects, // the effects of the game being played, without stopping the overlay
     UiMaskShown,
+    Callouts,
+    DetectMap,
+    Timer,
 };
 
 class Host

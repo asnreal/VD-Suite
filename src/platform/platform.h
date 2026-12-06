@@ -220,7 +220,7 @@ bool Relaunch();
 // the same to the terminal. Both do nothing on X11. Can run before glfwInit.
 void ShowStartupError(const std::string& message);
 void ShowAlreadyRunning();
-// Whether the full Unishade is open, which draws over the same games.
+// Whether Unishade or VD Shaders is open, which draw over the same games.
 bool UnishadeRunning();
 
 // Global shortcuts. The callback runs on the main thread from PollHotkeys, with pressed false when the key is let

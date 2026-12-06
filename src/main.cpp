@@ -6,6 +6,9 @@
 #include "app/log.h"
 #include "effects/uimask.h"
 #include "setup/setup.h"
+#ifdef _WIN32
+#include "vd/suite.h"
+#endif
 
 // Before GLFW's header, which otherwise defines APIENTRY itself.
 #ifdef _WIN32
@@ -36,7 +39,7 @@ bool HaveDataDirectory()
 {
     if (!DataDirectory().empty())
         return true;
-    fprintf(stderr, "VD Shaders cannot find your home folder. Set HOME and try again.\n");
+    fprintf(stderr, "VD Suite cannot find your home folder. Set HOME and try again.\n");
     return false;
 }
 
@@ -156,7 +159,7 @@ void SetQuitWindow(GLFWwindow* window)
 
 void Usage()
 {
-    printf("VD Shaders %s\n\n"
+    printf("VD Suite %s\n\n"
            "  unishade                      Starts the launcher.\n"
            "  unishade --render IN.png PRESET.ini OUT.png [--gpu-source] [--mask X,Y,WIDTH,HEIGHT]...\n"
            "                                Applies a preset to an image without a window, to check effects.\n"
@@ -329,7 +332,17 @@ int main(int argc, char** argv)
             printf("%s\n", UNISHADE_VERSION);
             return 0;
         }
-else if (!strcmp(argv[i], "--render"))
+#ifdef _WIN32
+        // Tests reading a map's banner from a screenshot.
+        else if (!strcmp(argv[i], "--read-map") && i + 1 < argc)
+        {
+            std::string text;
+            const std::string map = vd::ReadMapName(argv[i + 1], text);
+            printf("%s---\nMap: %s\n", text.c_str(), map.empty() ? "none" : map.c_str());
+            return map.empty() ? 1 : 0;
+        }
+#endif
+        else if (!strcmp(argv[i], "--render"))
         {
             if (i + 3 >= argc)
             {
@@ -363,7 +376,7 @@ else if (!strcmp(argv[i], "--render"))
     }
     if (!HaveDataDirectory())
     {
-        platform::ShowStartupError("VD Shaders cannot find your home folder.");
+        platform::ShowStartupError("VD Suite cannot find your home folder.");
         return 1;
     }
 
@@ -378,14 +391,14 @@ else if (!strcmp(argv[i], "--render"))
     }
     if (instance->Busy())
     {
-        fprintf(stderr, "VD Shaders is already running.\n");
+        fprintf(stderr, "VD Suite is already running.\n");
         platform::ShowAlreadyRunning();
         return 0;
     }
 
     if (platform::UnishadeRunning())
     {
-        platform::ShowStartupError("Unishade is open. Quit it from its icon next to the clock, then start VD Shaders again.");
+        platform::ShowStartupError("Unishade or VD Shaders is open. Quit it from its icon next to the clock, then start VD Suite again.");
         return 1;
     }
 
@@ -403,8 +416,8 @@ else if (!strcmp(argv[i], "--render"))
     if (!glfwInit())
     {
         Log(LogLevel::Error, "Could not initialize GLFW. The host needs a supported display.");
-        fprintf(stderr, "VD Shaders could not open a window. It needs an X11 or XWayland display on Linux.\n");
-        platform::ShowStartupError("VD Shaders could not open a window.");
+        fprintf(stderr, "VD Suite could not open a window. It needs an X11 or XWayland display on Linux.\n");
+        platform::ShowStartupError("VD Suite could not open a window.");
         return 1;
     }
 
@@ -421,7 +434,7 @@ else if (!strcmp(argv[i], "--render"))
     else
     {
         Log(LogLevel::Error, "%s", error.c_str());
-        fprintf(stderr, "VD Shaders cannot start: %s\n", error.c_str());
+        fprintf(stderr, "VD Suite cannot start: %s\n", error.c_str());
         platform::ShowStartupError(error);
         result = 1;
     }

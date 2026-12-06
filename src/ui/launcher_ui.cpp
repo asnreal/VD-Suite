@@ -72,7 +72,7 @@ constexpr const char* kResolutions[] = { "100%", "75%", "50%" };
 constexpr const char* kThemes[] = { "Light", "Dark" };
 // The frame rate choice that is typed in a box.
 constexpr int kCustom = static_cast<int>(std::size(kFrameRates));
-constexpr char kRateNote[] = "The most frames a second VD Shaders shows. A lower limit leaves more of the GPU to the game.";
+constexpr char kRateNote[] = "The most frames a second VD Suite shows. A lower limit leaves more of the GPU to the game.";
 constexpr char kResolutionNote[] =
     "Effects run on a smaller picture that FSR upscales to the game's size. Lower is faster and softer, and screenshots get smaller.";
 constexpr char kHdrNote[] =
@@ -1037,7 +1037,7 @@ float GameFields(const Model& model, Host& host, size_t index, ImVec2 min, float
     Flow rows(min + ImVec2(0, y), width, kFieldWidth);
     Heading(rows, "For this game", played ? 22.0f : 30.0f);
     if (!game.picked)
-        if (const std::optional<bool> on = OnOff(rows, "enabled", "Use VD Shaders", game.enabled, "VD Shaders skips it while it's off."))
+        if (const std::optional<bool> on = OnOff(rows, "enabled", "Use VD Suite", game.enabled, "VD Suite skips it while it's off."))
             host.SetGameEnabled(index, *on);
     if (!played && game.performance)
         PerformanceFields(rows, host, *game.performance, index, game.id);
@@ -1268,7 +1268,7 @@ float GameBody(const Model& model, Host& host, size_t index, ImVec2 min, float w
     else
     {
         lead = "Off.";
-        rest = "VD Shaders skips it while it's off.";
+        rest = "VD Suite skips it while it's off.";
     }
     const float statusSize = dark ? kStatusText : kTextBody;
     const ImVec2 leadSize = Measure(lead, statusSize, game.running);
@@ -1438,7 +1438,7 @@ void WindowView(const Model& model, Host& host)
 
     // In the corner, beside the logo.
     constexpr const char* kCornerLinks[][2] = { { "Discord", "https://discord.com/users/1115601009285279744" },
-                                                { "GitHub", "https://github.com/asnreal/VD-Shaders" },
+                                                { "GitHub", "https://github.com/asnreal/VD-Suite" },
                                                 { "Original Unishade", "https://github.com/OMouta/Unishade" } };
     float corner = logoMin.x + logo + S(8);
     for (const auto& [label, address] : kCornerLinks)
@@ -1695,13 +1695,25 @@ float SettingsBody(const Model& model, Host& host, ImVec2 min, float width)
             if (const std::optional<bool> on = OnOff(flow, "titlebar", "Skip the title bar", *settings.skipTitleBar,
                                                      "Effects leave a windowed game's title bar alone. Turn off for borderless games in a window."))
                 host.SetSwitch(Switch::SkipTitleBar, *on);
+        if (settings.callouts)
+            if (const std::optional<bool> on = OnOff(flow, "callouts", "Map callouts", *settings.callouts,
+                                                     "The map's callouts over the game. Drag them, and scroll over them to change how see-through they are."))
+                host.SetSwitch(Switch::Callouts, *on);
+        if (settings.detectMap)
+            if (const std::optional<bool> on = OnOff(flow, "detectmap", "Detect the map", *settings.detectMap,
+                                                     "Reads the map's name when a round starts, then switches the callouts and the preset to it."))
+                host.SetSwitch(Switch::DetectMap, *on);
+        if (settings.timer)
+            if (const std::optional<bool> on = OnOff(flow, "timer", "1v1 timer", *settings.timer,
+                                                     "Opens VD 1v1s, which times chases from the survivor's portrait."))
+                host.SetSwitch(Switch::Timer, *on);
         if (settings.keepEffectsVisible)
             if (const std::optional<bool> on = OnOff(flow, "keep", "Keep effects visible when another window is in front", *settings.keepEffectsVisible,
                                                      "Effects stay over the game while another window, such as a chat or a browser, is in front of it."))
                 host.SetSwitch(Switch::KeepEffectsVisible, *on);
         if (settings.updateChecks)
             if (const std::optional<bool> on = OnOff(flow, "updates", "Check for updates", *settings.updateChecks,
-                                                     "Asks GitHub for a newer version when VD Shaders starts. Applies from the next start."))
+                                                     "Asks GitHub for a newer version when VD Suite starts. Applies from the next start."))
                 host.SetSwitch(Switch::UpdateChecks, *on);
         if (const int theme = Choices(flow, "theme", "Theme", kThemes, settings.darkMenu ? 1 : 0); theme >= 0)
             host.SetSwitch(Switch::DarkMenu, theme == 1);
@@ -1732,7 +1744,7 @@ float SettingsBody(const Model& model, Host& host, ImVec2 min, float width)
         {
             const Discord& discord = *model.discord;
             if (const std::optional<bool> on = OnOff(flow, "presence", "Show on Discord", discord.on,
-                                                     "Your Discord profile shows the game VD Shaders is running on, with its icon and your preset."))
+                                                     "Your Discord profile shows the game VD Suite is running on, with its icon and your preset."))
                 host.SetSwitch(Switch::DiscordPresence, *on);
             if (discord.on && !discord.status.empty())
                 Note(flow, discord.status,
@@ -1743,9 +1755,9 @@ float SettingsBody(const Model& model, Host& host, ImVec2 min, float width)
         }
         break;
     case Tab::About:
-        Note(flow, "VD Shaders " + model.version, kInk);
+        Note(flow, "VD Suite " + model.version, kInk);
         if (!model.update.empty())
-            Note(flow, "VD Shaders " + model.update + " is available.");
+            Note(flow, "VD Suite " + model.update + " is available.");
         Links(flow, model, host);
         break;
     }
@@ -1764,7 +1776,7 @@ void AddonRow(Flow& flow, Host& host, const Addon& addon, size_t index)
     case AddonState::Available: actions = { { addon.error.empty() ? "Install" : "Try again", PillStyle::Black } }; break;
     case AddonState::Installing: actions = { { "Cancel", PillStyle::Text } }; break;
     case AddonState::Pending:
-        description = "This isn't an official VD Shaders add-on. Add-ons run with the same access as VD Shaders.";
+        description = "This isn't an official VD Suite add-on. Add-ons run with the same access as VD Suite.";
         actions = { { "Don't load", PillStyle::Text }, { "Load", PillStyle::Black } };
         break;
     case AddonState::On:
@@ -2158,7 +2170,7 @@ void ModalHeader(const Model& model, Host& host, ImVec2 min, float width, float&
         if (Header(min, width, add ? "Add a game" : "Pick a window",
                    more  ? ""
                    : add ? "Pick your game's window. If it isn't here, open the game first."
-                         : "VD Shaders uses this window until you click Detect automatically.",
+                         : "VD Suite uses this window until you click Detect automatically.",
                    { { more ? "Done" : "Cancel", PillStyle::Text } }, height) == 0)
             host.ClosePicker();
         break;
@@ -2166,7 +2178,7 @@ void ModalHeader(const Model& model, Host& host, ImVec2 min, float width, float&
     case Modal::Found:
     {
         const int clicked = Header(min, width, "Pick your games",
-                                   "VD Shaders found these on this PC, and turns on when one you pick starts. The + adds any other game later.",
+                                   "VD Suite found these on this PC, and turns on when one you pick starts. The + adds any other game later.",
                                    { { "Skip", PillStyle::Text }, { "Add", PillStyle::Black, !state->chosen.empty() } }, height);
         if (clicked >= 0)
         {
@@ -2192,7 +2204,7 @@ void ModalHeader(const Model& model, Host& host, ImVec2 min, float width, float&
         }
         else
         {
-            clicked = Header(min, width, "Reset every shortcut?", "They go back to the keys VD Shaders starts with.",
+            clicked = Header(min, width, "Reset every shortcut?", "They go back to the keys VD Suite starts with.",
                              { { "Cancel", PillStyle::Text }, { "Reset", PillStyle::Black } }, height);
             if (clicked == 1)
                 host.ResetShortcuts();

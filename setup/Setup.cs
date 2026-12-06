@@ -1,4 +1,4 @@
-// VD Shaders' Setup. build.ps1 compiles it twice: with the program inside as Setup, and without it as Uninstall.exe.
+// VD Suite' Setup. build.ps1 compiles it twice: with the program inside as Setup, and without it as Uninstall.exe.
 // It installs for the current user only, so it needs no administrator rights.
 //   /silent          installs without a window
 //   /dir=FOLDER      where to install
@@ -15,17 +15,17 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("VD Shaders Setup")]
-[assembly: AssemblyProduct("VD Shaders")]
+[assembly: AssemblyTitle("VD Suite Setup")]
+[assembly: AssemblyProduct("VD Suite")]
 [assembly: AssemblyCompany("asnreal")]
 [assembly: AssemblyVersion("1.0.0.0")]
 
 static class Setup
 {
-    const string Name = "VD Shaders";
-    const string Exe = "VD Shaders.exe";
+    const string Name = "VD Suite";
+    const string Exe = "VD Suite.exe";
     const string Manifest = "installed-files.txt";
-    const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\VD Shaders";
+    const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\VD Suite";
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowW(string cls, string title);
@@ -75,7 +75,7 @@ static class Setup
     // Settings and presets belong to the user once they are there, so an update leaves them alone.
     static bool UsersOwn(string file)
     {
-        return file == "VD Shaders.ini" || file == "games.ini" || file.StartsWith("presets\\");
+        return file == "VD Suite.ini" || file == "games.ini" || file.StartsWith("presets\\");
     }
 
     // A path that stays inside the folder, or an error.
@@ -87,20 +87,25 @@ static class Setup
         return full;
     }
 
+    static bool InUse(string file)
+    {
+        if (!File.Exists(file)) return false;
+        try { using (File.Open(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) return false; }
+        catch (IOException) { return true; }
+    }
+
     static void CloseApp(string dir)
     {
-        string exe = Path.Combine(dir, Exe);
+        string exe = Path.Combine(dir, Exe), timer = Path.Combine(dir, "VD 1v1s", "VD 1v1s.exe");
         for (int i = 0; i < 50; ++i)
         {
-            if (!File.Exists(exe)) return;
-            try { using (File.Open(exe, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) return; }
-            catch (IOException) { }
+            if (!InUse(exe) && !InUse(timer)) return;
             // The same as Quit in its menu, so it saves first.
-            IntPtr window = FindWindowW("VDShadersMessages", null);
+            IntPtr window = FindWindowW("VDSuiteMessages", null);
             if (window != IntPtr.Zero) PostMessageW(window, 0x10, IntPtr.Zero, IntPtr.Zero);
             Thread.Sleep(200);
         }
-        throw new IOException("VD Shaders is still open. Quit it from its icon next to the clock, then try again.");
+        throw new IOException("VD Suite is still open. Quit it from its icon next to the clock, then try again.");
     }
 
     public static void Install(string dir, bool desktop)
@@ -134,7 +139,7 @@ static class Setup
             key.SetValue("DisplayIcon", Path.Combine(dir, Exe));
             key.SetValue("InstallLocation", dir);
             key.SetValue("UninstallString", "\"" + Path.Combine(dir, "Uninstall.exe") + "\"");
-            key.SetValue("URLInfoAbout", "https://github.com/asnreal/VD-Shaders");
+            key.SetValue("URLInfoAbout", "https://github.com/asnreal/VD-Suite");
             key.SetValue("NoModify", 1);
             key.SetValue("NoRepair", 1);
         }
@@ -159,22 +164,22 @@ static class Setup
         if (dir == null)
         {
             dir = Path.GetDirectoryName(self);
-            if (!File.Exists(Path.Combine(dir, Manifest))) throw new FileNotFoundException("VD Shaders is not installed in this folder.");
-            if (!silent && MessageBox.Show("Remove VD Shaders from this PC?\n\nYour presets and settings stay in its folder.", Name, MessageBoxButtons.YesNo,
+            if (!File.Exists(Path.Combine(dir, Manifest))) throw new FileNotFoundException("VD Suite is not installed in this folder.");
+            if (!silent && MessageBox.Show("Remove VD Suite from this PC?\n\nYour presets and settings stay in its folder.", Name, MessageBoxButtons.YesNo,
                                            MessageBoxIcon.Question) != DialogResult.Yes) return 0;
             // A program cannot delete itself, so a copy in the temporary folder does the rest.
-            string copy = Path.Combine(Path.GetTempPath(), "VD-Shaders-Uninstall.exe");
+            string copy = Path.Combine(Path.GetTempPath(), "VD-Suite-Uninstall.exe");
             File.Copy(self, copy, true);
             Process p = Process.Start(copy, "\"/remove=" + dir + "\"" + (silent ? " /silent" : "") + (shortcuts ? "" : " /noshortcuts"));
             return 0;
         }
         string list = Path.Combine(dir, Manifest);
-        if (!File.Exists(list)) throw new FileNotFoundException("VD Shaders is not installed in " + dir + ".");
+        if (!File.Exists(list)) throw new FileNotFoundException("VD Suite is not installed in " + dir + ".");
         CloseApp(dir);
         Thread.Sleep(1000);
         foreach (string file in File.ReadAllLines(list))
             if (file.Length > 0) Delete(Inside(dir, file));
-        foreach (string file in new[] { "VD Shaders.log", "VD Shaders.old.log", "VD Shaders.previous.log", "unishade.lock", "setup.lock" })
+        foreach (string file in new[] { "VD Suite.log", "VD Suite.old.log", "VD Suite.previous.log", "unishade.lock", "setup.lock" })
             Delete(Path.Combine(dir, file));
         string cache = Path.Combine(dir, "cache");
         if (Directory.Exists(cache)) Directory.Delete(cache, true);
@@ -187,7 +192,7 @@ static class Setup
             using (RegistryKey run = Registry.CurrentUser.OpenSubKey(RunKey, true))
                 if (run != null) run.DeleteValue(Name, false);
         }
-        if (!silent) MessageBox.Show("VD Shaders was removed.", Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        if (!silent) MessageBox.Show("VD Suite was removed.", Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
         return 0;
     }
 
@@ -214,7 +219,7 @@ static class Setup
         {
             AutoScaleDimensions = new SizeF(96, 96);
             AutoScaleMode = AutoScaleMode.Dpi;
-            Text = "VD Shaders Setup";
+            Text = "VD Suite Setup";
             Icon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             ClientSize = new Size(460, 235);
             FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -224,7 +229,7 @@ static class Setup
             ForeColor = Color.White;
             Font = new Font("Segoe UI", 9.75f);
 
-            var title = new Label { Text = "VD Shaders", Font = new Font("Segoe UI Semibold", 20f), Location = new Point(20, 14), AutoSize = true };
+            var title = new Label { Text = "VD Suite", Font = new Font("Segoe UI Semibold", 20f), Location = new Point(20, 14), AutoSize = true };
             note.Text = "Brighter, clearer maps for Violence District.";
             note.SetBounds(24, 60, 412, 40);
             note.ForeColor = Color.Silver;
