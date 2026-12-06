@@ -2266,6 +2266,7 @@ launcher::Model DescribeLauncher(App& app)
         model.links.push_back(label);
         launcherState.links.push_back(std::move(open));
     };
+    link("Credits", [] { platform::Open((DataDirectory() / "CREDITS.txt").string()); });
     link("Open log", [] { platform::Open(LogPath().string()); });
     link("Data folder", [] { platform::Open(DataDirectory().string()); });
     link("Screenshots", [] {

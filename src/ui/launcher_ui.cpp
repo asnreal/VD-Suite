@@ -1758,6 +1758,9 @@ float SettingsBody(const Model& model, Host& host, ImVec2 min, float width)
         Note(flow, "VD Suite " + model.version, kInk);
         if (!model.update.empty())
             Note(flow, "VD Suite " + model.update + " is available.");
+        Note(flow, "Made by asnreal.", kInk);
+        Note(flow, "The effects part is based on Unishade by OMouta. The effects are by their own authors, and the 1v1 timer runs on Python "
+                   "and OpenCV. Credits lists everyone.");
         Links(flow, model, host);
         break;
     }

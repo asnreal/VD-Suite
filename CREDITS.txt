@@ -1,8 +1,12 @@
-Unishade for macOS and Linux
-Copyright 2026 Unishade contributors. MIT license.
+VD Suite
+Copyright 2026 asnreal. Free to use, not to republish: see LICENSE.
+https://github.com/asnreal/VD-Suite
+
+The effects part of VD Suite is a modified version of Unishade.
+Unishade, copyright 2026 Unishade contributors. MIT license, in LICENSE-Unishade.txt.
 https://github.com/OMouta/Unishade
 
-Unishade for macOS and Linux includes:
+VD Suite and Unishade include:
 ReShade FX compiler (effect_*.cpp from ReShade 6.8.0), copyright 2014 Patrick Mours. BSD 3-Clause license, below.
 https://github.com/crosire/reshade
 SPIR-V Headers, copyright 2015-2024 The Khronos Group Inc. MIT license.
@@ -17,18 +21,29 @@ stb_image, stb_image_write and stb_image_resize2, by Sean Barrett, with Jeff Rob
 https://github.com/nothings/stb
 stb_image_dds (from ReShade 6.8.0), based on SOIL by Jonathan Dummer. Public domain.
 https://github.com/crosire/reshade
+AMD FidelityFX Super Resolution 1, copyright 2021 Advanced Micro Devices, Inc. MIT license.
+https://github.com/GPUOpen-Effects/FidelityFX-FSR
 Bricolage Grotesque, copyright 2022 The Bricolage Grotesque Project Authors. SIL Open Font License 1.1, below.
 https://github.com/ateliertriay/bricolage
 
-The macOS app also includes:
-MoltenVK, copyright 2015-2026 The Brenwill Workshop Ltd. Apache License 2.0.
-https://github.com/KhronosGroup/MoltenVK
+VD 1v1s, the 1v1 timer, is VD 1v1 Timer by asnreal, packaged with PyInstaller. It includes:
+Python, copyright 2001 Python Software Foundation. PSF License.
+https://www.python.org/
+OpenCV (opencv-python). Apache License 2.0.
+https://github.com/opencv/opencv-python
+NumPy, copyright 2005 NumPy Developers. BSD 3-Clause license.
+https://numpy.org/
+python-mss, copyright 2013 Mickaël Schoentgen. MIT license.
+https://github.com/BoboTiG/python-mss
+Pillow, copyright 2010 Jeffrey A. Clark and contributors. MIT-CMU license.
+https://python-pillow.org/
+PyInstaller's bootloader. GPL 2.0 or later, with an exception that allows it in programs under any license.
+https://pyinstaller.org/
 
-Effects and presets are downloaded separately and keep their own licenses.
-Third-party files are not covered by Unishade's MIT license.
+The effects are by their own authors, under their own licenses. licenses\README.txt lists them.
+The callout pictures are the map callouts made for Violence District players.
+Third-party files are not covered by VD Suite's license.
 Their inclusion does not imply endorsement by their authors.
-
-Removal requests: tiago@mouta.me
 
 ReShade FX compiler license:
 
