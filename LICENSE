@@ -1,21 +1,35 @@
-MIT License
+VD Suite License
 
-Copyright (c) 2026 Unishade contributors
+Copyright (c) 2026 asnreal
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+VD Suite is free to use. It is not open source: you may use it, but not republish it.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+YOU MAY, FREE OF CHARGE
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+- Download, install and use VD Suite, for yourself, including in competitive play.
+- Read its source code, and change it for your own use on your own computer.
+- Share the link to https://github.com/asnreal/VD-Suite with anyone.
+
+YOU MAY NOT, WITHOUT WRITTEN PERMISSION FROM ASNREAL
+
+- Republish, re-upload or redistribute VD Suite or its source code, changed or not. This includes other websites,
+  download sites, mirrors, file hosts, packs, and other apps or tools that include it.
+- Sell it, charge for it, or put it behind a paywall.
+- Present it, or a changed version of it, as your own.
+- Remove or change this license or the credits.
+
+GitHub's Terms of Service let others view and fork public repositories on GitHub. This license gives no rights
+beyond that and the ones listed above.
+
+PARTS MADE BY OTHERS
+
+This license covers only the work of asnreal. These parts keep their own licenses, which still apply to them:
+
+- The parts that come from Unishade (https://github.com/OMouta/Unishade) by OMouta are under the MIT license
+  in LICENSE-Unishade.txt.
+- Each effect in package/reshade-shaders is under its author's license, listed in package/licenses.
+
+NO WARRANTY
+
+VD Suite is provided "as is", without warranty of any kind. asnreal is not liable for any claim, damage or other
+liability arising from its use, including any action taken against your game account.

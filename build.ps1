@@ -15,7 +15,7 @@ $dist = "$root\dist"
 if (Test-Path $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 New-Item -ItemType Directory -Force $stage, $dist | Out-Null
 Copy-Item "$root\package\*" $stage -Recurse
-Copy-Item "$root\build\Release\VD Suite.exe", "$root\LICENSE", "$root\CREDITS.txt" $stage
+Copy-Item "$root\build\Release\VD Suite.exe", "$root\LICENSE", "$root\LICENSE-Unishade.txt", "$root\CREDITS.txt" $stage
 
 # VD 1v1s, the timer, packaged with Python. Needs Python with the packages in vd1v1s\requirements.txt and PyInstaller.
 & python -m PyInstaller --noconfirm --log-level WARN --onedir --noconsole --name 'VD 1v1s' --icon "$root\assets\Unishade.ico" `

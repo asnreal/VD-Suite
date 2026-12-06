@@ -74,4 +74,8 @@ Don't run VD Suite and VD Shaders at the same time. VD Suite tells you if VD Sha
 
 ## Credits
 
-The effects part is a small, modified version of [Unishade](https://github.com/OMouta/Unishade) by OMouta, under the [MIT license](LICENSE). It isn't made or supported by the Unishade project. The effects are by their own authors, listed in [package/licenses](package/licenses/README.txt).
+The effects part is a small, modified version of [Unishade](https://github.com/OMouta/Unishade) by OMouta, under the [MIT license](LICENSE-Unishade.txt), which still applies to those parts. It isn't made or supported by the Unishade project. The effects are by their own authors, listed in [package/licenses](package/licenses/README.txt).
+
+## License
+
+VD Suite is free to use, but you may not republish or redistribute it. Share the link to this page instead. See [LICENSE](LICENSE) for the details. Unishade's parts and the effects keep their own licenses.
