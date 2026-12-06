@@ -25,6 +25,11 @@
 
 It draws over the game and only reads the screen. It doesn't change the game.
 
+<p align="center">
+  <img src="docs/overview.jpg" alt="The 1v1 timer at the top left and the Ashwood Farm callouts at the top right, over the Violence District lobby"/>
+  <br/><sub>The 1v1 timer and the callouts over the game</sub>
+</p>
+
 ## What's in it
 
 | | |
