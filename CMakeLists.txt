@@ -6,7 +6,7 @@ if(CMAKE_HOST_APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET AND NOT DEFINED ENV{MACO
     set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "The oldest macOS the app runs on" FORCE)
 endif()
 if(WIN32)
-    project(VDShaders VERSION 1.0.0 LANGUAGES C CXX RC)
+    project(VDShaders VERSION 1.0.1 LANGUAGES C CXX RC)
 else()
     project(Unishade VERSION 0.7.0 LANGUAGES C CXX)
 endif()

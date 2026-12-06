@@ -858,6 +858,14 @@ void Update()
             }
         }
     }
+    // Closed from its own window: its switch and the menu's button turn off too.
+    if (config.timer && timer.process.hProcess && !TimerRunning())
+    {
+        CloseHandle(timer.process.hProcess);
+        timer.process = {};
+        config.timer = false;
+        SaveConfig();
+    }
     RaiseTimer();
 }
 

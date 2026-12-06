@@ -18,7 +18,7 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("VD Suite Setup")]
 [assembly: AssemblyProduct("VD Suite")]
 [assembly: AssemblyCompany("asnreal")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 
 static class Setup
 {
@@ -134,7 +134,7 @@ static class Setup
         using (RegistryKey key = Registry.CurrentUser.CreateSubKey(UninstallKey))
         {
             key.SetValue("DisplayName", Name);
-            key.SetValue("DisplayVersion", "1.0.0");
+            key.SetValue("DisplayVersion", "1.0.1");
             key.SetValue("Publisher", "asnreal");
             key.SetValue("DisplayIcon", Path.Combine(dir, Exe));
             key.SetValue("InstallLocation", dir);

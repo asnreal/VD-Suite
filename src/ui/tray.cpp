@@ -2486,6 +2486,8 @@ enum class Control
     Next,
     Save,
     Discard,
+    Callouts,
+    Timer,
     Compare,
     Camera,
     Debug,
@@ -2586,6 +2588,11 @@ std::vector<Placed> LayOutControls(const Frame& f)
         left.push_back({ Control::Save, PillWidth("Save##changes", PillStyle::Black) });
         left.push_back({ Control::Discard, PillWidth("Discard", PillStyle::Text) });
     }
+    // Violence District's tools, beside Compare: black while on.
+    if (!page && f.model.settings.callouts)
+        right.push_back({ Control::Callouts, PillWidth("Callouts", PillStyle::Well) });
+    if (!page && f.model.settings.timer)
+        right.push_back({ Control::Timer, PillWidth("1v1 Timer", PillStyle::Well) });
     if (!page)
     {
         right.push_back({ Control::Compare, PillWidth("Hold to compare", PillStyle::Well) });
@@ -2702,6 +2709,22 @@ bool Controls(Frame& f, ImVec2 origin, const std::vector<Placed>& placed)
             if (PillButton("Discard", at, S(kRoundSize), PillStyle::Text) && state->sheet != Sheet::Ask)
                 Ask(Question::Discard, state->sheet);
             break;
+        case Control::Callouts:
+        {
+            const bool on = *f.model.settings.callouts;
+            if (PillButton("Callouts", at, S(kRoundSize), on ? PillStyle::Black : PillStyle::Well))
+                f.host.SetSwitch(Switch::Callouts, !on);
+            Tip(on ? "Hide the map callouts" : "Show the map callouts");
+            break;
+        }
+        case Control::Timer:
+        {
+            const bool on = *f.model.settings.timer;
+            if (PillButton("1v1 Timer", at, S(kRoundSize), on ? PillStyle::Black : PillStyle::Well))
+                f.host.SetSwitch(Switch::Timer, !on);
+            Tip(on ? "Close the 1v1 timer" : "Open the 1v1 timer");
+            break;
+        }
         case Control::Compare:
             // Effects stay off while it is held.
             PillButton("Hold to compare", at, S(kRoundSize), PillStyle::Well);

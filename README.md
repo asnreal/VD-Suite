@@ -26,7 +26,7 @@ To remove it, open Windows' **Settings > Apps > Installed apps** and uninstall *
 1. Start VD Suite, then the game in windowed or borderless mode.
 2. Press **Home** in the game for the menu.
 
-Turn each part on or off in **Settings > General**: **Map callouts**, **Detect the map** and **1v1 timer**.
+The menu has **Callouts** and **1v1 Timer** buttons next to **Hold to compare**: click one to turn it on or off. **Settings > General** has the same switches, and **Detect the map** too.
 
 ### Callouts
 
