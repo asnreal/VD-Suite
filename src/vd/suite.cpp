@@ -417,6 +417,8 @@ struct Window
     POINT dragFrom{};
     RECT dragStart{};
     bool shown = false;
+    double checked = 0;
+    double redrawn = 0;
 } window;
 
 int S(int value)
@@ -610,6 +612,26 @@ void Paint(HWND hwnd)
     DeleteObject(canvas);
     DeleteDC(dc);
     EndPaint(hwnd, &paint);
+}
+
+bool Above(HWND upper, HWND lower);
+
+// Several times a second: back above the effects window and any other window on top that covers it, and drawn again
+// once a second, as moving it or turning it off and on did when it went missing.
+void KeepOnTop()
+{
+    const double now = Seconds();
+    if (now - window.checked < 0.25)
+        return;
+    window.checked = now;
+    const bool covered = (overlay && Above(overlay, window.hwnd)) || !(GetWindowLongPtrW(window.hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST);
+    if (covered)
+        SetWindowPos(window.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    if (covered || now - window.redrawn >= 1)
+    {
+        window.redrawn = now;
+        RedrawWindow(window.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW | RDW_FRAME);
+    }
 }
 
 void ShowMap(int map, int variant, bool ask)
@@ -904,9 +926,10 @@ void CreateCalloutsWindow()
     windowClass.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
     windowClass.lpszClassName = L"VDCallouts";
     RegisterClassExW(&windowClass);
-    // Owned by the effects window, so it always stays above it.
+    // A window of its own, like the timer's. Owned by the effects window it sometimes stopped being drawn while it still
+    // took clicks. KeepOnTop keeps it above the effects window instead.
     window.hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, L"VDCallouts", L"Callouts", WS_POPUP, 0, 0, 100,
-                                  100, overlay, nullptr, windowClass.hInstance, nullptr);
+                                  100, nullptr, nullptr, windowClass.hInstance, nullptr);
     if (!window.hwnd)
     {
         Log(LogLevel::Warning, "Could not open the callouts window (error %lu).", GetLastError());
@@ -1061,12 +1084,19 @@ void Update()
     }
     if (window.hwnd)
     {
-        const bool want = config.callouts && hooks.visible && hooks.visible();
-        if (want != window.shown)
+        // Kept up while its own file picker is open, which takes the game's focus.
+        const bool want = config.callouts && ((hooks.visible && hooks.visible()) || picking);
+        // Windows can hide it without telling, so what it says counts, not what was last asked.
+        if (want != window.shown || (want && !IsWindowVisible(window.hwnd)))
         {
-            ShowWindow(window.hwnd, want ? SW_SHOWNOACTIVATE : SW_HIDE);
+            if (want)
+                SetWindowPos(window.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            else
+                ShowWindow(window.hwnd, SW_HIDE);
             window.shown = want;
         }
+        if (want)
+            KeepOnTop();
         if (window.asking)
         {
             const double left = window.askUntil - Seconds();

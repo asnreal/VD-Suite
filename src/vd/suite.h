@@ -13,7 +13,7 @@ namespace vd
 {
 struct Hooks
 {
-    // Whether the effects window shows over the game, which the callouts follow.
+    // Whether the effects window shows over the game while it is in front, which the callouts follow.
     std::function<bool()> visible;
     // The game's window while it is in front, or 0. The map's name is read from it.
     std::function<uint64_t()> gameWindow;

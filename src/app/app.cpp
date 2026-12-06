@@ -190,7 +190,7 @@ bool App::Init(std::string& error)
 
 #ifdef _WIN32
     vd::Init(overlay.window,
-             { .visible = [this] { return overlayVisible && active.has_value(); },
+             { .visible = [this] { return overlayVisible && active.has_value() && inFront; },
                .gameWindow = [this]() -> uint64_t { return active && inFront ? active->id : 0; },
                .mapFound = [this](const std::string& map, const std::string& preset) {
                    // A map without its own preset gets the one for every map.

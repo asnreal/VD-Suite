@@ -18,11 +18,12 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("VD Suite Setup")]
 [assembly: AssemblyProduct("VD Suite")]
 [assembly: AssemblyCompany("asnreal")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.0.2.0")]
 
 static class Setup
 {
     const string Name = "VD Suite";
+    const string Version = "1.0.2";
     const string Exe = "VD Suite.exe";
     const string Manifest = "installed-files.txt";
     const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\VD Suite";
@@ -65,6 +66,13 @@ static class Setup
     }
 
     static Stream Payload() { return Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip"); }
+
+    // The version already installed, or null.
+    static string InstalledVersion()
+    {
+        using (RegistryKey key = Registry.CurrentUser.OpenSubKey(UninstallKey))
+            return key == null ? null : key.GetValue("DisplayVersion") as string;
+    }
 
     static string InstalledFolder()
     {
@@ -134,7 +142,7 @@ static class Setup
         using (RegistryKey key = Registry.CurrentUser.CreateSubKey(UninstallKey))
         {
             key.SetValue("DisplayName", Name);
-            key.SetValue("DisplayVersion", "1.0.1");
+            key.SetValue("DisplayVersion", Version);
             key.SetValue("Publisher", "asnreal");
             key.SetValue("DisplayIcon", Path.Combine(dir, Exe));
             key.SetValue("InstallLocation", dir);
@@ -213,7 +221,7 @@ static class Setup
         readonly CheckBox desktop = new CheckBox();
         readonly Button browse = new Button(), go = new Button();
         readonly Label note = new Label();
-        bool done;
+        bool done, updating;
 
         public Window(string dir)
         {
@@ -241,6 +249,15 @@ static class Setup
             desktop.Checked = true;
             desktop.SetBounds(24, 146, 300, 26);
             go.Text = "Install";
+            // Over an installed VD Suite, this is an update, which keeps everything the user made.
+            string installed = InstalledVersion();
+            if (installed != null && Directory.Exists(dir))
+            {
+                updating = true;
+                go.Text = "Update";
+                note.Text = "VD Suite " + installed + " is installed. Updating to " + Version + " keeps your presets, settings and added maps.";
+                desktop.Checked = File.Exists(ShortcutPath(Environment.SpecialFolder.DesktopDirectory));
+            }
             go.SetBounds(316, 186, 120, 34);
             go.BackColor = Color.FromArgb(150, 20, 30);
             foreach (Button b in new[] { browse, go }) { b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = b == go ? 0 : 1; }
@@ -270,7 +287,7 @@ static class Setup
                 Install(folder.Text, desktop.Checked);
                 done = true;
                 go.Text = "Open";
-                note.Text = "Installed. Start the game and press Home for the menu.";
+                note.Text = updating ? "Updated to " + Version + ". Your presets and settings are kept." : "Installed. Start the game and press Home for the menu.";
             }
             catch (Exception e)
             {
